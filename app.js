@@ -340,11 +340,12 @@ function showView(v) {
   if (v === 'main') setNav('input');
   applyBarTheme(v);
 }
-/* Warna header + navbar mengikuti jenis transaksi yang dipilih (Ambil = merah redup, Datang = hijau redup); layar login netral.
+/* Warna header + navbar mengikuti jenis transaksi (Ambil = merah redup, Datang = hijau redup) HANYA setelah jumlah >= 1
+   (tombol + diketuk); beralih tab dengan jumlah 0, layar login, dan setelah kirim/reset tetap netral (putih).
    Warna bilah status browser (theme-color) ikut berubah agar menyatu dengan header. */
 const BAR_THEME = { AMBIL: '#9c4a46', DATANG: '#3f7352' };
 function applyBarTheme(view) {
-  const main = view === 'main', mode = S.mode === 'DATANG' ? 'DATANG' : 'AMBIL';
+  const mode = S.mode === 'DATANG' ? 'DATANG' : 'AMBIL', main = view === 'main' && Number.isInteger(S.qty) && S.qty >= 1;
   if (main) document.body.setAttribute('data-mode', mode); else document.body.removeAttribute('data-mode');
   let m = document.querySelector('meta[name="theme-color"]');
   if (!m) { m = document.createElement('meta'); m.setAttribute('name', 'theme-color'); document.head.appendChild(m); }
@@ -1560,6 +1561,7 @@ async function exportInvoicePdf(opt) {
 function isDemo() { return S.user && S.user.role==='demo'; }
 /* Warna form mengikuti mode (Ambil = merah, Datang = hijau); aktif penuh setelah jumlah >= 1. */
 function syncFormTheme() {
+  applyBarTheme(E.mainView.classList.contains('hidden') ? 'login' : 'main');
   const datang = S.mode === 'DATANG';
   E.formCard.setAttribute('data-mode', datang ? 'DATANG' : 'AMBIL');
   E.formCard.classList.toggle('has-qty', Number.isInteger(S.qty) && S.qty >= 1);
@@ -1637,7 +1639,6 @@ function handleSubmitTap() {
 function setMode(mode) {
   if (S.submitState==='submitting') return;   /* jangan ganti mode saat penyimpanan berjalan */
   S.mode=mode; clearPhotos(); clearFieldErr('photoErr'); clearFieldErr('timeErr');
-  applyBarTheme(E.mainView.classList.contains('hidden') ? 'login' : 'main');
   E.modeAmbilBtn.setAttribute('aria-pressed', mode!=='DATANG' ? 'true' : 'false'); E.modeDatangBtn.setAttribute('aria-pressed', mode==='DATANG' ? 'true' : 'false');
   E.modeAmbilBtn.classList.toggle('active', mode!=='DATANG');
   E.modeDatangBtn.classList.toggle('active', mode==='DATANG');
