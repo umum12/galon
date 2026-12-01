@@ -338,6 +338,17 @@ function showView(v) {
   E.loginView.classList.toggle('hidden', v !== 'login');
   E.mainView.classList.toggle('hidden',  v !== 'main');
   if (v === 'main') setNav('input');
+  applyBarTheme(v);
+}
+/* Warna header + navbar mengikuti jenis transaksi yang dipilih (Ambil = merah redup, Datang = hijau redup); layar login netral.
+   Warna bilah status browser (theme-color) ikut berubah agar menyatu dengan header. */
+const BAR_THEME = { AMBIL: '#9c4a46', DATANG: '#3f7352' };
+function applyBarTheme(view) {
+  const main = view === 'main', mode = S.mode === 'DATANG' ? 'DATANG' : 'AMBIL';
+  if (main) document.body.setAttribute('data-mode', mode); else document.body.removeAttribute('data-mode');
+  let m = document.querySelector('meta[name="theme-color"]');
+  if (!m) { m = document.createElement('meta'); m.setAttribute('name', 'theme-color'); document.head.appendChild(m); }
+  m.setAttribute('content', main ? BAR_THEME[mode] : '#ffffff');
 }
 
 /* ── TOAST ───────────────────── */
@@ -449,7 +460,7 @@ function renderStock(animate=false) {
    baris 1 = nama + jam (di sampingnya) · ⋯   |   baris 2 = lencana berikon · jumlah   |   keterangan (kotak sendiri)
    |   kaki = "dicatat/diedit …" (kiri) · chip Foto (kanan).
    Lencana: JENIS · BARU (hari ini) · SUSULAN (waktu kejadian ≠ waktu input) · EDIT (pernah diedit). */
-const TX_LABEL = { AMBIL: ['Ambil', 'logout'], DATANG: ['Datang', 'login'], KOREKSI: ['Koreksi', 'tune'] };
+const TX_LABEL = { AMBIL: ['Ambil', 'water_bottle_large'], DATANG: ['Datang', 'local_shipping'], KOREKSI: ['Koreksi', 'tune'] };
 function txPill(cls, icon, label) { return `<span class="tx-pill ${cls}">${ic(icon, 'ms-16')}${label}</span>`; }
 /* Foto transaksi: 1–2 tautan (klien lama/cache lama hanya punya photoUrl). Hanya http(s) — tolak javascript:/data:. */
 function txPhotos(tx) {
@@ -1183,8 +1194,8 @@ function renderStats() {
   const lowLv = st.low ? stockLevel(st.low.sisa) : 'safe';
   const netIc = st.net > 0 ? 'trending_up' : st.net < 0 ? 'trending_down' : 'trending_flat';
   h += '<div class="st-grid-cards">' +
-    `<div class="st-card"><div class="st-lbl">${ic('logout','ms-18')}Total Ambil</div><div class="st-val minus">${st.keluar}</div><div class="st-sub">${prev ? 'Bulan lalu: ' + prev.keluar : '&nbsp;'}</div></div>` +
-    `<div class="st-card"><div class="st-lbl">${ic('login','ms-18')}Total Datang</div><div class="st-val plus">${st.masuk}</div><div class="st-sub">${prev ? 'Bulan lalu: ' + prev.masuk : '&nbsp;'}</div></div>` +
+    `<div class="st-card"><div class="st-lbl">${ic('water_bottle_large','ms-18')}Total Ambil</div><div class="st-val minus">${st.keluar}</div><div class="st-sub">${prev ? 'Bulan lalu: ' + prev.keluar : '&nbsp;'}</div></div>` +
+    `<div class="st-card"><div class="st-lbl">${ic('local_shipping','ms-18')}Total Datang</div><div class="st-val plus">${st.masuk}</div><div class="st-sub">${prev ? 'Bulan lalu: ' + prev.masuk : '&nbsp;'}</div></div>` +
     `<div class="st-card"><div class="st-lbl">${ic('speed','ms-18')}Rata-rata Ambil/hari</div><div class="st-val">${fmtN(st.avg)}</div><div class="st-sub">${st.el} hari berjalan ${prevAvg !== null ? deltaTag(st.avg, prevAvg) : ''}</div></div>` +
     `<div class="st-card"><div class="st-lbl">${ic('bolt','ms-18')}Ambil Tersibuk</div><div class="st-val minus">${st.busiest ? st.busiest.keluar : '—'}</div><div class="st-sub">${esc(tglLabel(st.busiest))}</div></div>` +
     `<div class="st-card"><div class="st-lbl">${ic('trending_down','ms-18')}Stok Terendah</div><div class="st-val" style="color:${LV_SOLID[lowLv]}">${st.low ? st.low.sisa : '—'}</div><div class="st-sub">${esc(tglLabel(st.low))}</div></div>` +
@@ -1552,7 +1563,7 @@ function syncFormTheme() {
   const datang = S.mode === 'DATANG';
   E.formCard.setAttribute('data-mode', datang ? 'DATANG' : 'AMBIL');
   E.formCard.classList.toggle('has-qty', Number.isInteger(S.qty) && S.qty >= 1);
-  E.modeBannerIc.textContent = datang ? 'login' : 'logout';
+  E.modeBannerIc.textContent = datang ? 'local_shipping' : 'water_bottle_large';
   E.modeBannerText.textContent = datang ? 'Stok datang' : 'Pengambilan galon';
 }
 function updateSubmitText() {
@@ -1626,6 +1637,8 @@ function handleSubmitTap() {
 function setMode(mode) {
   if (S.submitState==='submitting') return;   /* jangan ganti mode saat penyimpanan berjalan */
   S.mode=mode; clearPhotos(); clearFieldErr('photoErr'); clearFieldErr('timeErr');
+  applyBarTheme(E.mainView.classList.contains('hidden') ? 'login' : 'main');
+  E.modeAmbilBtn.setAttribute('aria-pressed', mode!=='DATANG' ? 'true' : 'false'); E.modeDatangBtn.setAttribute('aria-pressed', mode==='DATANG' ? 'true' : 'false');
   E.modeAmbilBtn.classList.toggle('active', mode!=='DATANG');
   E.modeDatangBtn.classList.toggle('active', mode==='DATANG');
   E.photoSection.classList.toggle('hidden', mode!=='DATANG');
