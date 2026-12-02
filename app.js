@@ -95,7 +95,7 @@ const E = {
   navStatistik: $('navStatistik'), navSaya: $('navSaya'), navInput: $('navInput'), navRiwayat: $('navRiwayat'), navTabel: $('navTabel'),
   menuBtn: $('menuBtn'), scNama: $('scNama'), scRole: $('scRole'), scAvatar: $('scAvatar'), historyTitle: $('historyTitle'),
   txList: $('txList'), pickerModal: $('pickerModal'), photoPickerCancelBtn: $('photoPickerCancelBtn'),
-  historyModal: $('historyModal'), historyCloseBtn: $('historyCloseBtn'), historyExportBtn: $('historyExportBtn'), invoicePrint: $('invoicePrint'), exportModal: $('exportModal'), exportNote: $('exportNote'), exportGoBtn: $('exportGoBtn'), exportCancelBtn: $('exportCancelBtn'), historySub: $('historySub'),
+  historyModal: $('historyModal'), historyCloseBtn: $('historyCloseBtn'), historyExportBtn: $('historyExportBtn'), invoicePrint: $('invoicePrint'), historySub: $('historySub'),
   historyScroll: $('historyScroll'), historyLoading: $('historyLoading'),
   historyList: $('historyList'), historyEmpty: $('historyEmpty'), historyMore: $('historyMore'), historyFilters: $('historyFilters'),
   hfMonth: $('hfMonth'), hfYear: $('hfYear'), hfDateBtn: $('hfDateBtn'), hfDateLabel: $('hfDateLabel'), hfDateEdit: $('hfDateEdit'), hfDateInput: $('hfDateInput'), hfDateClear: $('hfDateClear'),
@@ -338,18 +338,6 @@ function showView(v) {
   E.loginView.classList.toggle('hidden', v !== 'login');
   E.mainView.classList.toggle('hidden',  v !== 'main');
   if (v === 'main') setNav('input');
-  applyBarTheme(v);
-}
-/* Warna header + navbar mengikuti jenis transaksi (Ambil = merah redup, Datang = hijau redup) HANYA setelah jumlah >= 1
-   (tombol + diketuk); beralih tab dengan jumlah 0, layar login, dan setelah kirim/reset tetap netral (putih).
-   Warna bilah status browser (theme-color) ikut berubah agar menyatu dengan header. */
-const BAR_THEME = { AMBIL: '#9c4a46', DATANG: '#3f7352' };
-function applyBarTheme(view) {
-  const mode = S.mode === 'DATANG' ? 'DATANG' : 'AMBIL', main = view === 'main' && Number.isInteger(S.qty) && S.qty >= 1;
-  if (main) document.body.setAttribute('data-mode', mode); else document.body.removeAttribute('data-mode');
-  let m = document.querySelector('meta[name="theme-color"]');
-  if (!m) { m = document.createElement('meta'); m.setAttribute('name', 'theme-color'); document.head.appendChild(m); }
-  m.setAttribute('content', main ? BAR_THEME[mode] : '#ffffff');
 }
 
 /* ── TOAST ───────────────────── */
@@ -359,22 +347,6 @@ function toast(msg, type='', ms) {
   E.toast.innerHTML = ic(type==='ok' ? 'check_circle' : type==='err' ? 'error' : 'info', 'ms-20') + `<span class="toast-msg">${esc(msg)}</span>`;
   E.toast.className = 'toast show'+(type==='ok'?' ok':type==='err'?' err':'');
   _tT = setTimeout(() => E.toast.classList.remove('show'), ms || (type==='err' ? 4500 : 2800));
-}
-
-/* ── GALAT DI KOLOM (selain toast): tandai kolom + teks bantu, geser ke kolom itu ── */
-function fieldErr(errId, msg, marks, focusEl) {
-  const e = $(errId); if (!e) return;
-  clearFieldErr(errId);
-  e.textContent = msg; e.classList.remove('hidden');
-  e._marks = [].concat(marks || []).map(m => (m && m.closest && m.closest('.tf')) || m).filter(Boolean);
-  e._marks.forEach(m => m.classList.add('invalid'));
-  try { (e._marks[0] || e).scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {}
-  if (focusEl) { try { focusEl.focus({ preventScroll: true }); } catch (_) {} }
-}
-function clearFieldErr(errId) {
-  const e = $(errId); if (!e) return;
-  (e._marks || []).forEach(m => m.classList.remove('invalid')); e._marks = [];
-  e.textContent = ''; e.classList.add('hidden');
 }
 
 /* ── CLOCK ───────────────────── */
@@ -461,7 +433,7 @@ function renderStock(animate=false) {
    baris 1 = nama + jam (di sampingnya) · ⋯   |   baris 2 = lencana berikon · jumlah   |   keterangan (kotak sendiri)
    |   kaki = "dicatat/diedit …" (kiri) · chip Foto (kanan).
    Lencana: JENIS · BARU (hari ini) · SUSULAN (waktu kejadian ≠ waktu input) · EDIT (pernah diedit). */
-const TX_LABEL = { AMBIL: ['Ambil', 'water_bottle_large'], DATANG: ['Datang', 'local_shipping'], KOREKSI: ['Koreksi', 'tune'] };
+const TX_LABEL = { AMBIL: ['Ambil', 'logout'], DATANG: ['Datang', 'login'], KOREKSI: ['Koreksi', 'tune'] };
 function txPill(cls, icon, label) { return `<span class="tx-pill ${cls}">${ic(icon, 'ms-16')}${label}</span>`; }
 /* Foto transaksi: 1–2 tautan (klien lama/cache lama hanya punya photoUrl). Hanya http(s) — tolak javascript:/data:. */
 function txPhotos(tx) {
@@ -639,7 +611,7 @@ function doDeleteTransaction() {
 
 /* ── EDIT MODAL ──────────────── */
 function openEditModal(tx) {
-  S.pendingEdit = tx; clearFieldErr('editQtyErr'); clearFieldErr('editWhenErr');
+  S.pendingEdit = tx;
   const isAmbil = tx.jenis==='AMBIL';
   const now = nowS();
   const minAllowed = toISODate(new Date(now.getTime() - MAX_BACKDATE_DAYS*86400000));
@@ -684,16 +656,15 @@ function checkWhenRange(date, time) {
 function doEditTransaction() {
   const tx = S.pendingEdit; if (!tx) return;
   if (isDemo()) { toast('Mode demo — tidak dapat mengedit.','err'); return; }
-  clearFieldErr('editQtyErr'); clearFieldErr('editWhenErr');
   const qty = readEditQty();
-  if (!qty) { fieldErr('editQtyErr','Jumlah harus lebih dari 0.', E.editQtyInput, E.editQtyInput); toast('Jumlah harus lebih dari 0.','err'); return; }
+  if (!qty) { toast('Jumlah harus lebih dari 0.','err'); return; }
   const note = E.editNoteInput.value.trim();
   const date = E.editDateInput.value, time = E.editTimeInput.value;
-  if (!date || !time) { fieldErr('editWhenErr','Tanggal dan jam harus diisi.', [E.editDateInput, E.editTimeInput]); toast('Tanggal dan jam harus diisi.','err'); return; }
+  if (!date || !time) { toast('Tanggal dan jam harus diisi.','err'); return; }
 
   /* Tanggal/jam yang tidak diubah tidak dicek batas mundur (agar qty transaksi lama tetap bisa diedit). */
   const whenChanged = date !== tx.date || time !== String(tx.time||'').substring(0,5);
-  if (whenChanged) { const err = checkWhenRange(date, time); if (err) { fieldErr('editWhenErr', err, [E.editDateInput, E.editTimeInput]); toast(err,'err'); return; } }
+  if (whenChanged) { const err = checkWhenRange(date, time); if (err) { toast(err,'err'); return; } }
   if (qty === tx.qty && note === (tx.note||'') && !whenChanged) { toast('Tidak ada perubahan.'); return; }
 
   E.saveEditBtn.disabled = true; E.saveEditBtn.innerHTML = loadingBar() + 'Menyimpan…';
@@ -1195,8 +1166,8 @@ function renderStats() {
   const lowLv = st.low ? stockLevel(st.low.sisa) : 'safe';
   const netIc = st.net > 0 ? 'trending_up' : st.net < 0 ? 'trending_down' : 'trending_flat';
   h += '<div class="st-grid-cards">' +
-    `<div class="st-card"><div class="st-lbl">${ic('water_bottle_large','ms-18')}Total Ambil</div><div class="st-val minus">${st.keluar}</div><div class="st-sub">${prev ? 'Bulan lalu: ' + prev.keluar : '&nbsp;'}</div></div>` +
-    `<div class="st-card"><div class="st-lbl">${ic('local_shipping','ms-18')}Total Datang</div><div class="st-val plus">${st.masuk}</div><div class="st-sub">${prev ? 'Bulan lalu: ' + prev.masuk : '&nbsp;'}</div></div>` +
+    `<div class="st-card"><div class="st-lbl">${ic('logout','ms-18')}Total Ambil</div><div class="st-val minus">${st.keluar}</div><div class="st-sub">${prev ? 'Bulan lalu: ' + prev.keluar : '&nbsp;'}</div></div>` +
+    `<div class="st-card"><div class="st-lbl">${ic('login','ms-18')}Total Datang</div><div class="st-val plus">${st.masuk}</div><div class="st-sub">${prev ? 'Bulan lalu: ' + prev.masuk : '&nbsp;'}</div></div>` +
     `<div class="st-card"><div class="st-lbl">${ic('speed','ms-18')}Rata-rata Ambil/hari</div><div class="st-val">${fmtN(st.avg)}</div><div class="st-sub">${st.el} hari berjalan ${prevAvg !== null ? deltaTag(st.avg, prevAvg) : ''}</div></div>` +
     `<div class="st-card"><div class="st-lbl">${ic('bolt','ms-18')}Ambil Tersibuk</div><div class="st-val minus">${st.busiest ? st.busiest.keluar : '—'}</div><div class="st-sub">${esc(tglLabel(st.busiest))}</div></div>` +
     `<div class="st-card"><div class="st-lbl">${ic('trending_down','ms-18')}Stok Terendah</div><div class="st-val" style="color:${LV_SOLID[lowLv]}">${st.low ? st.low.sisa : '—'}</div><div class="st-sub">${esc(tglLabel(st.low))}</div></div>` +
@@ -1452,13 +1423,11 @@ function invCleanup() {
 function invDate(d) { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]} ${BULAN_SHORT_ID[Number(m[2])]} ${m[1]}` : '—'; }
 
 /* list: transaksi yang dicetak (lama → baru); ok: {alamatFoto: berhasilDimuat} */
-function buildInvoiceHtml(list, ok, opt) {
-  opt = opt || { type: HIST.type, mode: 'FULL' };
+function buildInvoiceHtml(list, ok) {
   const sum = { DATANG: { q: 0, n: 0 }, AMBIL: { q: 0, n: 0 } };
   HIST.items.forEach(t => { if (sum[t.jenis]) { sum[t.jenis].q += Number(t.qty) || 0; sum[t.jenis].n++; } });   /* ringkasan = SELURUH bulan, bukan hanya yang difilter */
   const period = `${BULAN_ID[HIST.month]} ${HIST.year}`, now = nowS();
-  const scope = [opt.type === 'ALL' ? 'Semua transaksi' : opt.type === 'AMBIL' ? 'Hanya Ambil' : 'Hanya Datang'];
-  if (EXP_MODE_LABEL[opt.mode]) scope.push(EXP_MODE_LABEL[opt.mode]);
+  const scope = [HIST.type === 'ALL' ? 'Semua transaksi' : HIST.type === 'AMBIL' ? 'Hanya Ambil' : 'Hanya Datang'];
   if (HIST.date) scope.push('Tanggal ' + invDate(HIST.date));
   const who = HIST.mine && S.user ? `Transaksi milik ${S.user.nama}` : 'Semua petugas';
 
@@ -1467,7 +1436,7 @@ function buildInvoiceHtml(list, ok, opt) {
     const cls = isD ? 'datang' : isA ? 'ambil' : 'koreksi', label = (TX_LABEL[t.jenis] || [t.jenis])[0];
     const sign = isA ? '−' : isD ? '+' : (q > 0 ? '+' : q < 0 ? '−' : ''), qc = isA ? 'minus' : isD ? 'plus' : (q > 0 ? 'plus' : q < 0 ? 'minus' : '');
     let photos = '';
-    if (isD && opt.mode !== 'TEXT') {   /* mode "Teks saja": tanpa foto dan tanpa keterangan foto */
+    if (isD) {
       const us = txPhotos(t);
       if (!us.length) photos = '<div class="inv-nophoto">Tanpa foto invoice</div>';
       else photos = '<div class="inv-photos">' + [0, 1].map(i => {   /* selalu TEPAT 2 frame: foto 1 di kiri, foto 2 di kanan; bila hanya 1 foto, frame kanan kosong (border tetap) */
@@ -1498,41 +1467,10 @@ function buildInvoiceHtml(list, ok, opt) {
     `<footer class="inv-foot">Dicetak dari ${esc(APP_NAME)} · ${esc(invDate(toISODate(now)))} ${esc(toHHMM(now))}</footer></div>`;
 }
 
-/* ── Pilihan export: jenis (Semua/Ambil/Datang) × isi (Teks + foto / Teks saja / Foto saja). Tanggal dari filter Riwayat tetap berlaku. ── */
-const EXP = { type: 'ALL', mode: 'FULL' };
-const EXP_MODE_LABEL = { TEXT: 'Teks saja (tanpa foto)', PHOTO: 'Foto saja (hanya transaksi berfoto)' };
-function exportList(type, mode) {
-  return HIST.items.filter(t => (!HIST.date || String(t.date).substring(0, 10) === HIST.date)
-    && (type === 'ALL' || t.jenis === type)
-    && (mode !== 'PHOTO' || (t.jenis === 'DATANG' && txPhotos(t).length > 0)));
-}
-function renderExportDialog() {
-  E.exportModal.querySelectorAll('[data-ex-type]').forEach(b => { const on = b.dataset.exType === EXP.type; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-  E.exportModal.querySelectorAll('[data-ex-mode]').forEach(b => { const on = b.dataset.exMode === EXP.mode; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-  const list = exportList(EXP.type, EXP.mode);
-  const photos = list.reduce((n, t) => n + (t.jenis === 'DATANG' ? txPhotos(t).length : 0), 0);
-  let msg;
-  if (!list.length) msg = EXP.mode === 'PHOTO' ? (EXP.type === 'AMBIL' ? 'Transaksi Ambil tidak punya foto invoice.' : 'Tidak ada transaksi berfoto pada pilihan ini.') : 'Tidak ada transaksi pada pilihan ini.';
-  else msg = `${list.length} transaksi` + (EXP.mode !== 'TEXT' && photos ? ` · ${photos} foto` : '');
-  if (HIST.date) msg += ` · tanggal ${invDate(HIST.date)}`;
-  E.exportNote.textContent = msg; E.exportNote.classList.toggle('err', !list.length);
-  E.exportGoBtn.disabled = !list.length;
-}
-function openExportDialog() {
+async function exportInvoicePdf() {
   if (S.exporting) return;
   if (HIST.loading) { toast('Tunggu data selesai dimuat.'); return; }
-  if (!HIST.items.length) { toast('Tidak ada transaksi untuk di-export.', 'err'); return; }
-  EXP.type = HIST.type; EXP.mode = 'FULL';   /* jenis mengikuti chip Riwayat yang sedang aktif */
-  renderExportDialog(); E.exportModal.classList.remove('hidden'); setActivity();
-}
-function closeExportDialog() { E.exportModal.classList.add('hidden'); }
-function goExport() { if (S.exporting) return; closeExportDialog(); exportInvoicePdf({ type: EXP.type, mode: EXP.mode }); }
-
-async function exportInvoicePdf(opt) {
-  if (S.exporting) return;
-  if (HIST.loading) { toast('Tunggu data selesai dimuat.'); return; }
-  opt = opt || { type: HIST.type, mode: 'FULL' };
-  const shown = exportList(opt.type, opt.mode);
+  const shown = filteredHistory();
   if (!shown.length) { toast('Tidak ada transaksi untuk di-export.', 'err'); return; }
   invCleanup(); setActivity();
   S.exporting = true; E.historyExportBtn.disabled = true;
@@ -1540,15 +1478,15 @@ async function exportInvoicePdf(opt) {
   try {
     const list = shown.slice().reverse();   /* lama → baru */
     const urls = [];
-    if (opt.mode !== 'TEXT') list.forEach(t => { if (t.jenis === 'DATANG') txPhotos(t).forEach(u => { const th = driveThumb(u, INV_PHOTO_W); if (th && !urls.includes(th)) urls.push(th); }); });   /* "Teks saja": tak ada foto yang perlu dimuat */
+    list.forEach(t => { if (t.jenis === 'DATANG') txPhotos(t).forEach(u => { const th = driveThumb(u, INV_PHOTO_W); if (th && !urls.includes(th)) urls.push(th); }); });
     const res = await invPreload(urls, 25000), ok = {};
     urls.forEach((u, i) => { ok[u] = res[i]; });
-    E.invoicePrint.innerHTML = buildInvoiceHtml(list, ok, opt);
+    E.invoicePrint.innerHTML = buildInvoiceHtml(list, ok);
     const bad = res.filter(r => !r).length;
     toast(bad ? `${bad} foto tidak dapat dimuat (periksa pembagian berkas di Drive). Di dialog cetak, pilih "Simpan sebagai PDF".`
               : 'Di dialog cetak, pilih "Simpan sebagai PDF".', bad ? 'err' : '', 6000);
     S.invTitle = document.title;
-    document.title = `Invoice Galon ${BULAN_ID[HIST.month]} ${HIST.year}` + (opt.type !== 'ALL' ? (opt.type === 'AMBIL' ? ' Ambil' : ' Datang') : '') + (opt.mode === 'TEXT' ? ' Teks' : opt.mode === 'PHOTO' ? ' Foto' : '');   /* nama berkas PDF bawaan */
+    document.title = `Invoice Galon ${BULAN_ID[HIST.month]} ${HIST.year}`;   /* nama berkas PDF bawaan */
     document.documentElement.classList.add('inv-printing');
     window.print();
   } finally {
@@ -1561,11 +1499,10 @@ async function exportInvoicePdf(opt) {
 function isDemo() { return S.user && S.user.role==='demo'; }
 /* Warna form mengikuti mode (Ambil = merah, Datang = hijau); aktif penuh setelah jumlah >= 1. */
 function syncFormTheme() {
-  applyBarTheme(E.mainView.classList.contains('hidden') ? 'login' : 'main');
   const datang = S.mode === 'DATANG';
   E.formCard.setAttribute('data-mode', datang ? 'DATANG' : 'AMBIL');
   E.formCard.classList.toggle('has-qty', Number.isInteger(S.qty) && S.qty >= 1);
-  E.modeBannerIc.textContent = datang ? 'local_shipping' : 'water_bottle_large';
+  E.modeBannerIc.textContent = datang ? 'login' : 'logout';
   E.modeBannerText.textContent = datang ? 'Stok datang' : 'Pengambilan galon';
 }
 function updateSubmitText() {
@@ -1577,9 +1514,7 @@ function updateSubmitText() {
   E.submitBtn.setAttribute('data-mode', S.mode);
   E.submitBtn.setAttribute('data-state','idle');
   if (!qtyValid) { E.submitBtn.textContent = 'Jumlah minimal 1'; return; }
-  const after = S.mode==='AMBIL'?S.stock-S.qty:S.stock+S.qty;
-  const arrow = S.mode==='AMBIL'?'↓':'↑';
-  E.submitBtn.innerHTML = ic('send','ms-20') + `<span>Kirim · ${S.stock} ${arrow} ${after}</span>`;
+  E.submitBtn.innerHTML = ic('send','ms-20') + `<span>${S.mode==='AMBIL' ? 'Ambil Galon' : 'Tambah Galon'}</span>`;
 }
 function setSubmitState(state) {
   S.submitState = state;
@@ -1625,9 +1560,9 @@ function handleSubmitTap() {
   setActivity();
   if (S.submitState==='submitting') return;   /* cegah klik berulang selama proses */
   if (!Number.isInteger(S.qty)||S.qty<1) { fx('warn'); toast('Jumlah harus lebih dari 0.','err'); return; }
-  if (S.mode==='DATANG'&&!S.photos.length) { fx('warn'); fieldErr('photoErr','Foto invoice belum diambil.', E.photoThumbs[0]); toast('Foto invoice belum diambil.','err'); return; }
+  if (S.mode==='DATANG'&&!S.photos.length) { fx('warn'); toast('Foto invoice belum diambil.','err'); return; }
   const w = readTxWhen();
-  if (w.error) { fx('warn'); fieldErr('timeErr', w.error, [E.txDateInput, E.txTimeInput]); toast(w.error,'err'); return; }
+  if (w.error) { fx('warn'); toast(w.error,'err'); return; }
 
   /* Tanpa dialog konfirmasi: data langsung diproses. */
   fx('tap');
@@ -1638,8 +1573,7 @@ function handleSubmitTap() {
 /* ── MODE ────────────────────── */
 function setMode(mode) {
   if (S.submitState==='submitting') return;   /* jangan ganti mode saat penyimpanan berjalan */
-  S.mode=mode; clearPhotos(); clearFieldErr('photoErr'); clearFieldErr('timeErr');
-  E.modeAmbilBtn.setAttribute('aria-pressed', mode!=='DATANG' ? 'true' : 'false'); E.modeDatangBtn.setAttribute('aria-pressed', mode==='DATANG' ? 'true' : 'false');
+  S.mode=mode; clearPhotos();
   E.modeAmbilBtn.classList.toggle('active', mode!=='DATANG');
   E.modeDatangBtn.classList.toggle('active', mode==='DATANG');
   E.photoSection.classList.toggle('hidden', mode!=='DATANG');
@@ -1656,7 +1590,6 @@ function clearPhotos() { S.photos = []; E.photoInputCamera.value = ''; E.photoIn
 /* Dua slot: slot pertama selalu tampil; slot ke-2 muncul setelah foto pertama ada (opsional). Hapus foto pertama → foto ke-2 naik. */
 function renderPhotoThumb() {
   const ph = S.photos;
-  if (ph.length) clearFieldErr('photoErr');
   E.photoGrid.classList.toggle('two', ph.length >= 1);
   for (let k = 0; k < 2; k++) {
     const thumb = E.photoThumbs[k], rm = E.photoRemoves[k], has = !!ph[k];
@@ -1685,7 +1618,7 @@ function openTxWhenEdit() {
   setActivity();
 }
 function resetTxWhen() {
-  S.txCustom = false; clearFieldErr('timeErr');
+  S.txCustom = false;
   E.txDateInput.value = ''; E.txTimeInput.value = '';
   E.timeEditView.classList.add('hidden');
   E.timeNowView.classList.remove('hidden');
@@ -1856,7 +1789,7 @@ function compressImage(file,maxW=1280,q=0.72) {
 /* ── ADMIN ───────────────────── */
 function openAdmin() {
   const demo=isDemo();
-  E.correctStockInput.value=''; E.correctNoteInput.value=''; clearFieldErr('correctErr'); clearFieldErr('annErr');
+  E.correctStockInput.value=''; E.correctNoteInput.value='';
   E.correctStockBtn.disabled=demo; E.correctStockBtn.innerHTML=demo?ic('lock','ms-20')+'Mode Demo':'Simpan Koreksi';
   [E.reloadConfigBtn,E.reloadTxBtn,E.reloadAllBtn].forEach(b=>{ b.disabled=demo; });
   onAdminOpenAnnouncements(demo);
@@ -1866,9 +1799,8 @@ function closeAdmin() { E.adminModal.classList.add('hidden'); }
 function doCorrectStock() {
   if(isDemo()){toast('Mode demo — tidak dapat menyimpan.','err');return;}
   const val=E.correctStockInput.value.trim(), note=E.correctNoteInput.value.trim();
-  clearFieldErr('correctErr');
-  if(!val){fieldErr('correctErr','Isi stok aktual dulu.', E.correctStockInput, E.correctStockInput);toast('Isi stok aktual dulu.','err');return;}
-  if(!note){fieldErr('correctErr','Alasan koreksi wajib diisi.', E.correctNoteInput, E.correctNoteInput);toast('Alasan koreksi wajib diisi.','err');return;}
+  if(!val){toast('Isi stok aktual dulu.','err');return;}
+  if(!note){toast('Alasan koreksi wajib diisi.','err');return;}
   E.correctStockBtn.disabled=true; E.correctStockBtn.textContent='Menyimpan…';
   google.script.run
     .withSuccessHandler(res=>{
@@ -1937,8 +1869,7 @@ function onAdminOpenAnnouncements(demo) {
 function doSaveRunningText() {
   if (isDemo()) { toast('Mode demo — tidak dapat menyimpan.','err'); return; }
   const pesan = A.pesan.value.trim(), editing = !!currentRunningText();
-  clearFieldErr('annErr');
-  if (!pesan) { fieldErr('annErr','Isi teks running text dulu.', A.pesan, A.pesan); toast('Isi teks running text dulu.','err'); return; }
+  if (!pesan) { toast('Isi teks running text dulu.','err'); return; }
   if (pesan === currentRunningText()) { toast('Tidak ada perubahan.'); return; }
   S.annBusy = true; A.sendBtn.disabled = true; A.delBtn.disabled = true;
   A.sendBtn.innerHTML = loadingBar() + (editing ? 'Menyimpan…' : 'Mengirim…');
@@ -1979,78 +1910,15 @@ function doDeleteRunningText() {
 
 /* ███ 7. EVENT & INIT ███ */
 /* Esc menutup dialog/lembar yang paling atas. */
-/* Urutan tumpukan dialog/lembar (teratas dulu) — dipakai tombol Esc, tombol Back, dan perangkap Tab. */
-const DIALOG_ORDER = [['confirmModal', hideConfirm], ['pickerModal', closePhotoPicker], ['exportModal', closeExportDialog], ['editModal', closeEditModal], ['deleteModal', closeDeleteModal],
-                      ['adminModal', closeAdmin], ['menuModal', closeMenu], ['monthlyModal', closeMonthlyTable], ['historyModal', closeHistory]];
 function closeTopDialog() {
-  for (const [id, fn] of DIALOG_ORDER) if (!E[id].classList.contains('hidden')) { fn(); return true; }
+  const order = [['confirmModal', hideConfirm], ['pickerModal', closePhotoPicker], ['editModal', closeEditModal], ['deleteModal', closeDeleteModal],
+                 ['adminModal', closeAdmin], ['menuModal', closeMenu], ['monthlyModal', closeMonthlyTable], ['historyModal', closeHistory]];
+  for (const [id, fn] of order) if (!E[id].classList.contains('hidden')) { fn(); return true; }
   return false;
-}
-
-/* ── TOMBOL BACK ─────────────────
-   Satu entri riwayat "penjaga" didorong setelah ketukan (browser mengabaikan entri tanpa interaksi). Back menutup lembar/dialog teratas
-   tanpa keluar dari aplikasi; di layar utama Back pertama hanya memberi petunjuk, Back berikutnya keluar seperti biasa. */
-let _backArmed = false;
-function armBack() { if (_backArmed) return; try { history.pushState({ galon: 1 }, ''); _backArmed = true; } catch (_) {} }
-function onPopState() {
-  _backArmed = false;   /* entri penjaga terpakai */
-  if (closeTopDialog()) { armBack(); return; }
-  toast('Tekan Back sekali lagi untuk keluar.', '', 2200);
-}
-
-/* ── PAPAN KETIK: navbar disembunyikan agar tombol Kirim (lengket) tetap terlihat tepat di atas papan ketik ── */
-const KB_TYPES = ['text', 'number', 'search', 'tel', 'email', 'password', 'url'];
-function syncKb() {
-  const a = document.activeElement;
-  document.body.classList.toggle('kb-open', !!(a && ((a.tagName === 'INPUT' && KB_TYPES.includes(a.type || 'text')) || a.tagName === 'TEXTAREA')));
-}
-function bindKeyboardState() {
-  document.addEventListener('focusin', syncKb);
-  document.addEventListener('focusout', () => setTimeout(syncKb, 250));   /* tunda: ketuk Kirim tidak boleh meleset karena tata letak bergeser */
-  document.addEventListener('pointerup', () => setTimeout(syncKb, 300), { passive: true });   /* jaring pengaman bila fokus hilang tanpa peristiwa */
-}
-
-/* ── A11Y DIALOG: fokus pindah ke dialog saat dibuka dan kembali ke pemicu saat ditutup; Tab berputar di dalam dialog ── */
-function dialogBox(el) { return el.querySelector('.modal-sheet, .history-sheet, .monthly-sheet') || el; }
-function bindDialogA11y() {
-  const openers = new Map(), info = new Map();
-  DIALOG_ORDER.forEach(([id]) => { const el = E[id], box = dialogBox(el); box.setAttribute('tabindex', '-1'); info.set(el, { id, box }); });
-  /* SATU pengamat untuk semua dialog: catatan perubahan diproses menurut urutan kejadian (menu ditutup → Panel Admin dibuka tidak saling merebut fokus),
-     dan tiap catatan dibaca dengan nilai kelas lama/berikutnya agar tutup-lalu-buka-lagi dalam satu giliran tetap terdeteksi. */
-  const hid = c => /(^|\s)hidden(\s|$)/.test(c || '');
-  const mo = new MutationObserver(recs => {
-    recs.forEach((r, i) => {
-      const { id, box } = info.get(r.target), nxt = recs.slice(i + 1).find(x => x.target === r.target);
-      const before = hid(r.oldValue), after = nxt ? hid(nxt.oldValue) : r.target.classList.contains('hidden');
-      if (before && !after) {   /* dibuka */
-        openers.set(id, document.activeElement);
-        try { box.focus({ preventScroll: true }); } catch (_) {}
-      } else if (!before && after) {   /* ditutup */
-        const op = openers.get(id); openers.delete(id);
-        if (op && op !== document.body && document.contains(op) && !op.closest('.hidden')) { try { op.focus({ preventScroll: true }); } catch (_) {} }
-      }
-    });
-  });
-  DIALOG_ORDER.forEach(([id]) => mo.observe(E[id], { attributes: true, attributeFilter: ['class'], attributeOldValue: true }));   /* hanya 9 elemen dialog, bukan seluruh dokumen */
-  document.addEventListener('keydown', ev => {
-    if (ev.key !== 'Tab') return;
-    const top = DIALOG_ORDER.find(([id]) => !E[id].classList.contains('hidden')); if (!top) return;
-    const box = dialogBox(E[top[0]]);
-    const items = [...box.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(x => !x.closest('.hidden'));
-    if (!items.length) { ev.preventDefault(); return; }
-    const first = items[0], last = items[items.length - 1], cur = document.activeElement;
-    if (!box.contains(cur) || cur === box) { ev.preventDefault(); (ev.shiftKey ? last : first).focus(); }
-    else if (ev.shiftKey && cur === first) { ev.preventDefault(); last.focus(); }
-    else if (!ev.shiftKey && cur === last) { ev.preventDefault(); first.focus(); }
-  });
 }
 /* ── EVENTS ──────────────────── */
 function bindEvents() {
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && closeTopDialog()) ev.preventDefault(); });
-  window.addEventListener('popstate', onPopState);
-  document.addEventListener('pointerup', armBack, { capture: true, passive: true });   /* entri penjaga dipasang pada ketukan (ada interaksi pengguna) */
-  [[E.txDateInput,'timeErr'],[E.txTimeInput,'timeErr'],[E.editQtyInput,'editQtyErr'],[E.editDateInput,'editWhenErr'],[E.editTimeInput,'editWhenErr'],
-   [E.correctStockInput,'correctErr'],[E.correctNoteInput,'correctErr'],[A.pesan,'annErr']].forEach(([el, id]) => { el.addEventListener('input', () => clearFieldErr(id)); el.addEventListener('change', () => clearFieldErr(id)); });
   window.addEventListener('pagehide', saveCache);   /* simpan aktivitas terakhir saat aplikasi ditutup */
   E.loginBtn.addEventListener('click', doLogin);
   E.codeInput.addEventListener('keydown', ev=>{ if(ev.key==='Enter') doLogin(); });
@@ -2109,12 +1977,7 @@ function bindEvents() {
   /* Navbar bawah */
   Object.keys(NAV_MAP).forEach(k => E[NAV_MAP[k]].addEventListener('click', ()=>goNav(k)));
   E.historyCloseBtn.addEventListener('click', closeHistory);
-  E.historyExportBtn.addEventListener('click', openExportDialog);
-  E.exportModal.querySelectorAll('[data-ex-type]').forEach(b => b.addEventListener('click', () => { EXP.type = b.dataset.exType; renderExportDialog(); setActivity(); }));
-  E.exportModal.querySelectorAll('[data-ex-mode]').forEach(b => b.addEventListener('click', () => { EXP.mode = b.dataset.exMode; renderExportDialog(); setActivity(); }));
-  E.exportGoBtn.addEventListener('click', goExport);
-  E.exportCancelBtn.addEventListener('click', closeExportDialog);
-  E.exportModal.addEventListener('click', ev=>{ if(ev.target===E.exportModal) closeExportDialog(); });
+  E.historyExportBtn.addEventListener('click', exportInvoicePdf);
   E.hfMonth.addEventListener('change', onHistoryMonthChange);
   E.hfYear.addEventListener('change', onHistoryMonthChange);
   E.historyFilters.querySelectorAll('.hf-chip[data-type]').forEach(b => b.addEventListener('click', () => setHistoryType(b.dataset.type)));
@@ -2199,7 +2062,7 @@ function bindKeyboardAwareScroll() {
 function init() {
   Splash.show('Memulai…');
   bindEvents();
-  bindKeyboardAwareScroll(); bindKeyboardState(); bindDialogA11y();
+  bindKeyboardAwareScroll();
   updateClock(); renderFx();
   const cache = loadCache(), auth = loadAuth();
   if (!auth && (!cache || !cache.token)) {   /* belum pernah masuk / sudah Keluar */
