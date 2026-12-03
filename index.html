@@ -29,8 +29,12 @@
 
 <!-- SPLASH: tampil saat aplikasi dibuka dan saat menekan Masuk (bilah muat menggantikan spinner) -->
 <div class="splash" id="splash" role="status" aria-live="polite">
+  <div class="splash-bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="splash-inner">
-    <svg class="splash-logo" viewBox="0 0 512 512" aria-hidden="true"><use href="#gl-logo"/></svg>
+    <div class="splash-logo-wrap">
+      <span class="splash-ring" aria-hidden="true"></span><span class="splash-ring r2" aria-hidden="true"></span>
+      <svg class="splash-logo" viewBox="0 0 512 512" aria-hidden="true"><use href="#gl-logo"/></svg>
+    </div>
     <div class="splash-title">Galon App</div>
     <div class="splash-sub">Pantau &amp; catat stok galon dengan cepat</div>
     <div class="lp splash-lp"><span class="lp-bar" id="splashBar"></span></div>
@@ -286,7 +290,23 @@
     </div>
     <div class="history-sub" id="historySub">Memuat…</div>
     <div class="history-scroll" id="historyScroll">
-      <div class="mt-loading" id="historyLoading"><div class="lp lp-indeterminate"><span class="lp-bar"></span></div><span>Memuat data…</span></div>
+      <div class="mt-loading" id="historyLoading">
+        <div class="ld" aria-hidden="true">
+          <svg class="ld-jug" viewBox="150 100 240 330">
+            <rect x="208" y="112" width="96" height="30" rx="9" fill="#2151da"/>
+            <path d="M338 238C386 238 386 308 338 308" fill="none" stroke="#2151da" stroke-width="16" stroke-linecap="round"/>
+            <path d="M222 142H290V170C290 190 340 192 340 232V372C340 394 324 410 302 410H210C188 410 172 394 172 372V232C172 192 222 190 222 170Z" fill="#eaf0ff"/>
+            <g clip-path="url(#lgJug)"><g class="ld-water">
+              <path class="ld-wave w2" d="M-100 0Q-75 -16 -50 0T0 0T50 0T100 0T150 0T200 0T250 0T300 0T350 0T400 0T450 0T500 0V300H-100Z"/>
+              <path class="ld-wave" d="M-100 0Q-75 -16 -50 0T0 0T50 0T100 0T150 0T200 0T250 0T300 0T350 0T400 0T450 0T500 0V300H-100Z"/>
+            </g></g>
+            <path d="M222 142H290V170C290 190 340 192 340 232V372C340 394 324 410 302 410H210C188 410 172 394 172 372V232C172 192 222 190 222 170Z" fill="none" stroke="#2151da" stroke-width="10" stroke-linejoin="round"/>
+            <rect x="188" y="252" width="12" height="96" rx="6" fill="#fff" opacity=".75"/>
+          </svg>
+        </div>
+        <div class="ld-text">Memuat data<span class="ld-dots"><i></i><i></i><i></i></span></div>
+        <div class="ld-skel" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div>
       <div class="tx-list hidden" id="historyList"></div>
       <div class="tx-empty hidden" id="historyEmpty">Tidak ada transaksi.</div>
       <button type="button" class="btn btn-ghost btn-block hidden" id="historyMore"></button>
@@ -381,7 +401,23 @@
       <div class="mt-print-title" id="mtPrintTitle"></div>
       <div class="mt-meta hidden" id="mtMeta"></div>
       <div class="mt-info hidden" id="mtInfo"></div>
-      <div class="mt-loading" id="mtLoading"><div class="lp lp-indeterminate"><span class="lp-bar"></span></div><span>Memuat data…</span></div>
+      <div class="mt-loading" id="mtLoading">
+        <div class="ld" aria-hidden="true">
+          <svg class="ld-jug" viewBox="150 100 240 330">
+            <rect x="208" y="112" width="96" height="30" rx="9" fill="#2151da"/>
+            <path d="M338 238C386 238 386 308 338 308" fill="none" stroke="#2151da" stroke-width="16" stroke-linecap="round"/>
+            <path d="M222 142H290V170C290 190 340 192 340 232V372C340 394 324 410 302 410H210C188 410 172 394 172 372V232C172 192 222 190 222 170Z" fill="#eaf0ff"/>
+            <g clip-path="url(#lgJug)"><g class="ld-water">
+              <path class="ld-wave w2" d="M-100 0Q-75 -16 -50 0T0 0T50 0T100 0T150 0T200 0T250 0T300 0T350 0T400 0T450 0T500 0V300H-100Z"/>
+              <path class="ld-wave" d="M-100 0Q-75 -16 -50 0T0 0T50 0T100 0T150 0T200 0T250 0T300 0T350 0T400 0T450 0T500 0V300H-100Z"/>
+            </g></g>
+            <path d="M222 142H290V170C290 190 340 192 340 232V372C340 394 324 410 302 410H210C188 410 172 394 172 372V232C172 192 222 190 222 170Z" fill="none" stroke="#2151da" stroke-width="10" stroke-linejoin="round"/>
+            <rect x="188" y="252" width="12" height="96" rx="6" fill="#fff" opacity=".75"/>
+          </svg>
+        </div>
+        <div class="ld-text">Memuat data<span class="ld-dots"><i></i><i></i><i></i></span></div>
+        <div class="ld-skel" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div>
       <div class="mt-wrap hidden" id="mtWrap"></div>
       <div class="mt-koreksi-notes hidden" id="mtKoreksiNotes"></div>
       <div class="mt-stats hidden" id="mtStats"></div>

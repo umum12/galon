@@ -387,6 +387,17 @@ function stockLevel(n) {
   if (n <= 23) return 'low';
   return 'safe';
 }
+/* Label bulan di chip Ambil/Datang: tampil penuh ("Desember 2026"); bila tidak muat di layar sempit, jadi singkatan ("Des 2026"). */
+function shortMonthLabel(lbl) {
+  const m = String(lbl).match(/^(\S+)\s+(\d{4})$/), i = m ? BULAN_ID.indexOf(m[1]) : -1;
+  return i > 0 ? `${BULAN_SHORT_ID[i]} ${m[2]}` : lbl;
+}
+function fitStatLabels() {
+  [E.statMasukLabel, E.statKeluarLabel].forEach(el => {
+    el.textContent = S.monthLabel;
+    if (el.clientWidth && el.scrollWidth > el.clientWidth + 1) el.textContent = shortMonthLabel(S.monthLabel);
+  });
+}
 /* ── RENDER: STOCK ───────────── */
 function renderStock(animate=false) {
   document.title = APP_NAME;
@@ -422,8 +433,7 @@ function renderStock(animate=false) {
   E.scUnit.textContent = lv.unit;
   E.statMasuk.textContent  = S.month.masuk;
   E.statKeluar.textContent = S.month.keluar;
-  E.statMasukLabel.textContent  = S.monthLabel;
-  E.statKeluarLabel.textContent = S.monthLabel;
+  fitStatLabels();
   E.adminStockInfo.textContent  = `${S.stock} galon`;
   updateSubmitText();
 }
@@ -484,16 +494,14 @@ function buildTxItem(tx, colorClass, mine) {
   const flags = (tx.note ? ic('chat','ms-16') : '') + (photos.length ? ic('photo_camera','ms-16') : '') +
                 (tx.susulan ? ic('history_toggle_off','ms-16') : '') + (tx.editedAt ? ic('edit','ms-16') : '');
   /* Mode "Riwayat Saya": nama selalu milik sendiri, jadi yang tampil hari + tanggal. */
-  const who = mine
-    ? `<span class="tx-nama">${esc(shortDay(tx.date))}</span><span class="tx-time">${esc(hhmm)}</span>`
-    : `<span class="tx-nama">${esc(tx.nama||tx.kode)}</span><span class="tx-time">${esc(hhmm)}</span>`;
+  const nameHtml = mine ? esc(shortDay(tx.date)) : esc(tx.nama||tx.kode);
 
   const div = document.createElement('div');
   const flashCls = (S.flash && S.flash === `${tx.timestamp}|${tx.kode}`) ? ' tx-flash' : '';
   div.className = `tx-item ${colorClass} t-${pillClass}${open ? ' open' : ''}${flashCls}`;
   div.innerHTML = `
     <div class="tx-head" role="button" tabindex="0" aria-expanded="${open}">
-      <div class="tx-who">${who}${flags ? `<span class="tx-flags" aria-hidden="true">${flags}</span>` : ''}</div>
+      <div class="tx-who"><span class="tx-nama">${nameHtml}</span><span class="tx-meta"><span class="tx-time">${esc(hhmm)}</span>${flags ? `<span class="tx-flags" aria-hidden="true">${flags}</span>` : ''}</span></div>
       <div class="tx-right">${txPill(pillClass, lab[1], esc(lab[0]))}<span class="tx-qty ${qtyClass}">${sign}${Math.abs(tx.qty)}</span><span class="tx-chev" aria-hidden="true">${ic('expand_more')}</span></div>
     </div>
     <div class="tx-detail"><div class="tx-detail-in"><div class="tx-dbody">${topHtml}${noteHtml}${photoHtml}<div class="tx-d-foot">${ic('schedule','ms-16')}<span>${stamp}</span></div></div></div></div>`;
@@ -778,6 +786,12 @@ function prepareReport() {
 }
 function loadMonthView() { loadReport(); }
 
+/* Label tabel (sesuai desain lembar Excel); ubah di sini bila perlu. */
+const TBL_TITLE = 'GALON VIT', TBL_GRP_STAFF = 'PETUGAS VIT', TBL_GRP_ALL = 'UMUM';
+
+/* Tabel bulanan bergaya lembar Excel: HARI · TGL · <petugas> · JAM · (+) · (−) · SISA · (±).
+   Kolom petugas = jumlah ambil per orang; (−) = total ambil hari itu (merah tebal); JAM dan (+) berfill hijau bila ada galon datang.
+   Sabtu/Minggu berlatar merah muda. Dapat digeser ke samping; kolom TGL tetap menempel di kiri. */
 function renderMonthlyTable(data) {
 
   const { rows, totals, users, openingStock, monthName, year, koreksiList } = data;
@@ -802,79 +816,44 @@ function renderMonthlyTable(data) {
     return;
   }
 
-  /* Build table HTML — urutan kolom: HARI, TGL, <petugas…>, ( − ), ( + ), SISA, ( ± ) */
-  const koreksiTd = (v, zeroCls) =>
-      v > 0 ? `<td class="mt-col-koreksi mt-koreksi-val plus">+${v}</td>`
-    : v < 0 ? `<td class="mt-col-koreksi mt-koreksi-val minus">${v}</td>`
-    :         `<td class="mt-col-koreksi ${zeroCls}">0</td>`;
-  let h = '<table class="mt-table">';
+  const U = users.length, segL = 2 + Math.ceil(U / 2), segM = Math.floor(U / 2) + 2;   /* lebar pita judul: kiri · tengah · kanan (3 kolom terakhir) */
+  let h = '<table class="mt-xl">';
 
-  /* Head */
-  h += '<thead><tr>';
-  h += `<th class="mt-s1">Hari</th>`;
-  h += `<th class="mt-s2">Tgl</th>`;
-  users.forEach(u => { h += `<th class="mt-col-user">${esc(u)}</th>`; });
-  h += `<th class="mt-col-pm">( − )</th>`;
-  h += `<th class="mt-col-pm">( + )</th>`;
-  h += `<th class="mt-col-sisa">Sisa</th>`;
-  h += `<th class="mt-col-koreksi">( ± )</th>`;
-  h += '</tr></thead>';
+  /* Kepala: pita judul + dua baris judul kolom */
+  h += '<thead>';
+  h += `<tr class="x-r1"><th class="x-t x-bl" colspan="${segL}">${esc(TBL_TITLE)}</th><th class="x-t" colspan="${segM}">${esc(String(monthName).toUpperCase())}</th><th class="x-t x-br" colspan="3">${esc(year)}</th></tr>`;
+  h += '<tr class="x-r2"><th class="x-h x-bl x-hari" rowspan="2">HARI</th><th class="x-h x-tgl" rowspan="2">TGL</th>';
+  users.forEach(u => { h += `<th class="x-h" rowspan="2">${esc(u)}</th>`; });
+  h += `<th class="x-h" colspan="2">${esc(TBL_GRP_STAFF)}</th><th class="x-h" colspan="2">${esc(TBL_GRP_ALL)}</th><th class="x-h x-br" rowspan="2">( ± )</th></tr>`;
+  h += '<tr class="x-r3"><th class="x-h">JAM</th><th class="x-h">( + )</th><th class="x-h">( − )</th><th class="x-h">SISA</th></tr>';
+  h += '</thead><tbody>';
 
-  /* Body */
-  h += '<tbody>';
-
-  /* Opening stock row */
-  h += `<tr class="mt-opening">`;
-  h += `<td class="mt-s1" colspan="1"></td>`;
-  h += `<td class="mt-s2">Sisa Awal</td>`;
+  /* Sisa awal bulan */
+  h += '<tr class="x-open"><td class="x-bl x-hari"></td><td class="x-tgl">Sisa Awal</td>';
   users.forEach(() => { h += '<td></td>'; });
-  h += `<td></td><td></td>`;
-  h += `<td class="mt-col-sisa mt-sisa-val">${openingStock}</td>`;
-  h += `<td></td>`;
-  h += '</tr>';
+  h += `<td></td><td></td><td></td><td class="x-sisa">${openingStock}</td><td class="x-br"></td></tr>`;
 
-  /* Day rows */
+  /* Baris per hari (nol dibiarkan kosong seperti lembar Excel) */
   rows.forEach(row => {
-    const cls = row.isWeekend ? 'mt-weekend' : '';
-    h += `<tr class="${cls}">`;
-    h += `<td class="mt-s1">${esc(row.hari)}</td>`;
-    h += `<td class="mt-s2" style="font-size:10px;">${esc(row.tgl)}</td>`;
-
-    users.forEach(u => {
-      const v = row.users[u] || 0;
-      if (v > 0) h += `<td class="mt-col-user mt-user-val">${v}</td>`;
-      else       h += `<td class="mt-col-user mt-zero">0</td>`;
-    });
-
-    /* (−) keluar */
-    if (row.keluar > 0) h += `<td class="mt-col-pm mt-keluar-val">${row.keluar}</td>`;
-    else                h += `<td class="mt-col-pm mt-zero">0</td>`;
-
-    /* (+) masuk */
-    if (row.masuk > 0) h += `<td class="mt-col-pm mt-masuk-val">${row.masuk}</td>`;
-    else               h += `<td class="mt-col-pm mt-zero">0</td>`;
-
-    /* Sisa */
-    h += `<td class="mt-col-sisa mt-sisa-val">${row.sisa}</td>`;
-
-    /* (±) koreksi stok opname */
-    h += koreksiTd(row.koreksi, 'mt-zero');
+    h += `<tr${row.isWeekend ? ' class="x-we"' : ''}>`;
+    h += `<td class="x-bl x-hari">${esc(row.hari)}</td><td class="x-tgl">${esc(row.tgl)}</td>`;
+    users.forEach(u => { const v = row.users[u] || 0; h += v > 0 ? `<td class="x-u">${v}</td>` : '<td></td>'; });
+    if (row.masuk > 0) h += `<td class="x-dat">${(row.jam || []).map(esc).join('<br>')}</td><td class="x-dat">${row.masuk}</td>`;
+    else               h += '<td></td><td></td>';
+    h += row.keluar > 0 ? `<td class="x-k">${row.keluar}</td>` : '<td></td>';
+    h += `<td class="x-sisa">${row.sisa}</td>`;
+    h += row.koreksi > 0 ? `<td class="x-br x-kp">+${row.koreksi}</td>`
+       : row.koreksi < 0 ? `<td class="x-br x-km">${row.koreksi}</td>` : '<td class="x-br"></td>';
     h += '</tr>';
   });
-
   h += '</tbody>';
 
-  /* Footer total */
-  h += '<tfoot><tr>';
-  h += `<td class="mt-s1" colspan="2">TOTAL</td>`;
-  users.forEach(u => { h += `<td class="mt-col-user">${totals.users[u]||0}</td>`; });
-  h += `<td class="mt-col-pm mt-keluar-val">${totals.keluar}</td>`;
-  h += `<td class="mt-col-pm mt-masuk-val">${totals.masuk}</td>`;
-  h += `<td class="mt-col-sisa mt-sisa-val">${totals.sisakAkhir}</td>`;
-  h += koreksiTd(totals.koreksi, '');
-  h += '</tr></tfoot>';
-
-  h += '</table>';
+  /* Total */
+  h += '<tfoot><tr><td class="x-bl x-tot" colspan="2">TOTAL</td>';
+  users.forEach(u => { h += `<td>${totals.users[u] || 0}</td>`; });
+  h += `<td></td><td>${totals.masuk}</td><td class="x-k">${totals.keluar}</td><td class="x-sisa">${totals.sisakAkhir}</td>`;
+  h += totals.koreksi > 0 ? `<td class="x-br x-kp">+${totals.koreksi}</td>` : totals.koreksi < 0 ? `<td class="x-br x-km">${totals.koreksi}</td>` : '<td class="x-br"></td>';
+  h += '</tr></tfoot></table>';
 
   E.mtWrap.innerHTML = h;
   E.mtWrap.classList.remove('hidden');
@@ -926,7 +905,7 @@ function snapshotToData(res) {
       const day = i + 1, dow = new Date(d.year, d.month - 1, day).getDay(), u = {};
       users.forEach((k, j) => { u[k] = a[4 + j] || 0; });
       return { hari: HARI_SHORT_ID[dow], tgl: `${pad2(day)}-${BULAN_SHORT_ID[d.month]}-${yy}`, date: `${d.year}-${pad2(d.month)}-${pad2(day)}`,
-               isWeekend: dow === 0 || dow === 6, users: u, keluar: a[0], masuk: a[1], koreksi: a[2], sisa: a[3] };
+               isWeekend: dow === 0 || dow === 6, users: u, keluar: a[0], masuk: a[1], koreksi: a[2], sisa: a[3], jam: (d.jam && d.jam[i]) ? String(d.jam[i]).split(',') : [] };
     }),
     koreksiList: (d.koreksi || []).map(k => ({ date: k[0], tgl: tglOf(k[0]), time: k[1], nama: k[2], delta: k[3], note: k[4] })),
   };
@@ -1551,6 +1530,7 @@ function syncFormTheme() {
 }
 function updateSubmitText() {
   syncFormTheme();
+  E.submitBtn.classList.toggle('need-qty', !isDemo() && !(Number.isInteger(S.qty) && S.qty >= 1));
   if (S.submitState !== 'idle') return;
   if (isDemo()) { E.submitBtn.disabled=true; E.submitBtn.innerHTML=ic('lock','ms-20')+'Mode Demo'; E.submitBtn.setAttribute('data-mode',S.mode); E.submitBtn.setAttribute('data-state','idle'); return; }
   const qtyValid = Number.isInteger(S.qty) && S.qty >= 1;
@@ -1972,6 +1952,8 @@ function closeTopDialog() {
 }
 /* ── EVENTS ──────────────────── */
 function bindEvents() {
+  window.addEventListener('resize', fitStatLabels);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitStatLabels);
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && closeTopDialog()) ev.preventDefault(); });
   window.addEventListener('pagehide', saveCache);   /* simpan aktivitas terakhir saat aplikasi ditutup */
   E.loginBtn.addEventListener('click', doLogin);

@@ -866,6 +866,107 @@ body.theme-datang .nav-item.active { color: #00522a; }
 body.theme-ambil  .nav-input.active .nav-ic { background: var(--md-error); }
 body.theme-datang .nav-input.active .nav-ic { background: var(--md-success); }
 
+/* 15o. PERBAIKAN TAMPILAN: chip bulan, nama di kartu, tombol "Jumlah minimal 1", SPLASH & LOADING ─── */
+/* chip Ambil/Datang lebih lega untuk label bulan */
+.stat-chip { padding: 10px; gap: 8px; }
+.stat-icon { width: 34px; height: 34px; }
+.stat-label { font-size: 11px; letter-spacing: 0; }
+/* kartu transaksi: nama di baris sendiri (maks. 2 baris, tidak lagi jadi "A..."), jam + ikon penanda di bawahnya */
+.tx-item .tx-who { flex-direction: column; align-items: flex-start; gap: 2px; }
+.tx-item .tx-who .tx-nama { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow: hidden; overflow-wrap: anywhere; line-height: 1.2; max-width: 100%; flex: none; }
+.tx-meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
+@media (max-width: 379px) { .tx-flags { display: inline-flex; } }
+/* tombol "Jumlah minimal 1": biru muda */
+.submit-btn.need-qty[data-state="idle"]:disabled { background: #cfe3ff; color: #1e3a8a; opacity: 1; box-shadow: inset 0 0 0 1px #a9c7f5; }
+/* SPLASH */
+.splash { background: linear-gradient(160deg, #eef2ff 0%, #dbe6ff 48%, #e6f6ff 100%); overflow: hidden; }
+.splash::before, .splash::after { content: ''; position: absolute; border-radius: 50%; pointer-events: none; }
+.splash::before { width: 420px; height: 420px; left: -140px; top: -120px; background: radial-gradient(circle, rgba(105,150,255,.55), transparent 68%); animation: splashDrift 9s ease-in-out infinite alternate; }
+.splash::after  { width: 400px; height: 400px; right: -130px; bottom: -110px; background: radial-gradient(circle, rgba(70,205,190,.45), transparent 68%); animation: splashDrift 11s ease-in-out infinite alternate-reverse; }
+@keyframes splashDrift { to { transform: translate(46px, 34px) scale(1.15); } }
+.splash-inner { position: relative; z-index: 1; }
+.splash-logo-wrap { position: relative; width: 112px; height: 112px; margin-bottom: 18px; display: flex; align-items: center; justify-content: center; }
+.splash-logo-wrap .splash-logo { margin: 0; position: relative; z-index: 1; box-shadow: 0 12px 30px rgba(33,81,218,.35);
+  animation: splashPop .6s cubic-bezier(.2, .9, .3, 1.2) both, splashFloat 3.2s ease-in-out .6s infinite; }
+@keyframes splashFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+.splash-ring { position: absolute; inset: 0; border-radius: 30px; border: 2px solid rgba(33,81,218,.4); animation: splashRing 2.6s ease-out infinite; }
+.splash-ring.r2 { animation-delay: 1.3s; }
+@keyframes splashRing { from { transform: scale(1); opacity: .75; } to { transform: scale(1.75); opacity: 0; } }
+.splash-bubbles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.splash-bubbles i { position: absolute; bottom: -30px; border-radius: 50%; background: rgba(255,255,255,.6); border: 1px solid rgba(33,81,218,.2); animation: bubbleUp linear infinite; }
+.splash-bubbles i:nth-child(1) { left: 8%;  width: 14px; height: 14px; animation-duration: 9s;  animation-delay: 0s; }
+.splash-bubbles i:nth-child(2) { left: 22%; width: 8px;  height: 8px;  animation-duration: 7s;  animation-delay: 1.5s; }
+.splash-bubbles i:nth-child(3) { left: 37%; width: 18px; height: 18px; animation-duration: 11s; animation-delay: 3s; }
+.splash-bubbles i:nth-child(4) { left: 55%; width: 10px; height: 10px; animation-duration: 8s;  animation-delay: .8s; }
+.splash-bubbles i:nth-child(5) { left: 70%; width: 16px; height: 16px; animation-duration: 10s; animation-delay: 2.2s; }
+.splash-bubbles i:nth-child(6) { left: 84%; width: 9px;  height: 9px;  animation-duration: 7.5s; animation-delay: 4s; }
+.splash-bubbles i:nth-child(7) { left: 93%; width: 13px; height: 13px; animation-duration: 9.5s; animation-delay: 1s; }
+@keyframes bubbleUp { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: 1; } 100% { transform: translate(18px, -110vh); opacity: 0; } }
+.splash-title { background: linear-gradient(90deg, #1e3a8a, #2151da 60%, #3b82f6); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 700; animation: fadeUp .6s .15s both; }
+.splash-sub { animation: fadeUp .6s .3s both; }
+.splash-lp { height: 8px; border-radius: 4px; background: rgba(33,81,218,.14); animation: fadeUp .6s .45s both; }
+.splash-lp .lp-bar { background: linear-gradient(90deg, #2151da, #5b8cff, #2151da); background-size: 200% 100%; box-shadow: 0 0 14px rgba(33,81,218,.55); animation: barFlow 1.6s linear infinite; }
+@keyframes barFlow { to { background-position: -200% 0; } }
+.splash-text { font-weight: 500; animation: fadeUp .6s .55s both; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+/* LOADING menu (Riwayat, Tabel, Statistik): galon terisi air + titik melompat + kerangka berkilau */
+.mt-loading { gap: 12px; padding: 32px 24px; }
+.history-scroll .mt-loading { min-height: 300px; }
+.ld { width: 64px; display: flex; justify-content: center; animation: ldBob 2.2s ease-in-out infinite; }
+.ld-jug { width: 62px; height: auto; display: block; overflow: visible; }
+.ld-water { transform: translateY(400px); animation: ldFill 2.6s ease-in-out infinite alternate; }
+.ld-wave { fill: #3b82f6; animation: ldWave 1.1s linear infinite; }
+.ld-wave.w2 { fill: #93c5fd; opacity: .85; animation-duration: 1.7s; animation-direction: reverse; }
+@keyframes ldFill { from { transform: translateY(400px); } to { transform: translateY(222px); } }
+@keyframes ldWave { to { transform: translateX(-100px); } }
+@keyframes ldBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.ld-text { font-size: 14px; font-weight: 500; color: var(--md-on-surface-variant); display: flex; align-items: center; }
+.ld-dots { display: inline-flex; gap: 4px; margin-left: 6px; }
+.ld-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--md-primary); animation: ldDot 1.2s ease-in-out infinite; }
+.ld-dots i:nth-child(2) { animation-delay: .15s; } .ld-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes ldDot { 0%, 80%, 100% { transform: translateY(0); opacity: .35; } 40% { transform: translateY(-5px); opacity: 1; } }
+.ld-skel { width: min(78%, 300px); display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.ld-skel span { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, #e9e7ee 25%, #f7f6fa 50%, #e9e7ee 75%); background-size: 200% 100%; animation: skelMove 1.4s linear infinite; }
+.ld-skel span:nth-child(2) { width: 82%; } .ld-skel span:nth-child(3) { width: 64%; }
+@keyframes skelMove { to { background-position: -200% 0; } }
+
+/* 15p. TABEL BULANAN — gaya lembar Excel (HARI · TGL · petugas · JAM · + · − · SISA · ±) ─── */
+.mt-wrap { background: #fff; }
+.mt-xl { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 14px; color: #000; font-variant-numeric: tabular-nums; background: #fff; }
+.mt-xl th, .mt-xl td { box-sizing: border-box; height: 38px; min-width: 58px; padding: 0 6px; text-align: center; vertical-align: middle; white-space: nowrap; background: #fff; color: #000; border-right: 1px solid #000; border-bottom: 1px solid #000; }
+.mt-xl .x-bl { border-left: 2px solid #000; }
+.mt-xl .x-br { border-right: 2px solid #000; }
+.mt-xl .x-hari { min-width: 78px; }
+.mt-xl .x-tgl { min-width: 100px; position: sticky; left: 0; z-index: 2; }
+/* kepala menempel di atas saat digulir */
+.mt-xl thead th { position: sticky; z-index: 5; font-weight: 700; }
+.mt-xl thead .x-tgl { z-index: 7; }
+.mt-xl .x-t { top: 0; height: 50px; font-size: 22px; font-weight: 800; letter-spacing: .02em; border-top: 2px solid #000; }
+.mt-xl .x-r2 th { top: 50px; height: 31px; }
+.mt-xl .x-r2 th[rowspan] { height: 62px; border-bottom: 2px solid #000; }
+.mt-xl .x-r3 th { top: 81px; height: 31px; border-bottom: 2px solid #000; }
+.mt-xl .x-h { font-size: 13px; letter-spacing: .02em; }
+/* isi sel */
+.mt-xl .x-u { color: #000; }
+.mt-xl .x-dat { background: #8fe0a8; color: #000; font-weight: 500; line-height: 1.2; }   /* JAM & (+) berfill hijau bila ada galon datang */
+.mt-xl .x-k { color: #c62828; font-weight: 700; }                                         /* (−) jumlah ambil: merah tebal */
+.mt-xl .x-sisa { font-weight: 700; }
+.mt-xl .x-kp { color: var(--md-tertiary); font-weight: 700; }
+.mt-xl .x-km { color: var(--md-warning); font-weight: 700; }
+.mt-xl tr.x-we td { background: #ffd9df; }                                                /* Sabtu & Minggu: merah muda */
+.mt-xl tr.x-we .x-hari, .mt-xl tr.x-we .x-tgl { font-weight: 700; color: #a4122a; }
+.mt-xl tr.x-we td.x-dat { background: #8fe0a8; }
+.mt-xl tr.x-open td { background: #f1f3f4; font-size: 12px; font-weight: 500; height: 32px; }
+.mt-xl tr.x-open .x-sisa { font-size: 14px; font-weight: 700; }
+/* total menempel di bawah */
+.mt-xl tfoot td { position: sticky; bottom: 0; z-index: 3; font-weight: 700; border-top: 2px solid #000; border-bottom: 2px solid #000; background: #fff; }
+.mt-xl tfoot .x-tot { left: 0; z-index: 4; }
+@media print {
+  body.mt-printing .mt-xl { width: 100%; font-size: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.mt-printing .mt-xl th, body.mt-printing .mt-xl td { position: static !important; height: auto; min-width: 0; padding: 2px 3px; }
+  body.mt-printing .mt-xl .x-t { font-size: 14px; }
+}
+
 /* 15b. PREFERENSI GERAK BERKURANG */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
