@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Rajdhani:wght@600;700&amp;display=swap">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&amp;icon_names=add,admin_panel_settings,arrow_downward,arrow_upward,auto_awesome,block,bolt,build,calendar_today,campaign,chat,check_circle,chevron_left,chevron_right,close,crisis_alert,delete,edit,edit_note,error,event_available,history,history_toggle_off,hourglass_bottom,image,info,insights,inventory_2,key,local_shipping,lock,login,logout,more_horiz,person,photo_camera,picture_as_pdf,receipt_long,refresh,remove,remove_circle,restart_alt,schedule,send,settings,speed,table_view,trending_down,trending_flat,trending_up,tune,verified_user,volume_off,volume_up,warning,water_bottle_large&amp;display=block">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&amp;icon_names=add,admin_panel_settings,arrow_downward,arrow_upward,auto_awesome,block,bolt,build,calendar_today,campaign,chat,check_circle,chevron_left,chevron_right,close,crisis_alert,delete,edit,edit_note,error,event_available,expand_more,history,history_toggle_off,hourglass_bottom,image,info,insights,inventory_2,key,lock,login,logout,more_horiz,person,photo_camera,picture_as_pdf,receipt_long,refresh,remove,remove_circle,restart_alt,schedule,send,settings,speed,table_view,trending_down,trending_flat,trending_up,tune,verified_user,volume_off,volume_up,warning,zoom_in,zoom_out&amp;display=block">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -41,11 +41,11 @@
 <div class="app">
 
   <!-- LOGIN -->
-  <div id="loginView" class="login-view" role="main">
+  <div id="loginView" class="login-view">
     <div class="login-card">
       <div class="login-brand">
         <svg class="login-logo" viewBox="0 0 512 512" role="img" aria-label="Galon App"><use href="#gl-logo"/></svg>
-        <h1 class="login-title">Galon App</h1>
+        <div class="login-title">Galon App</div>
         <div class="login-sub">Pantau &amp; catat stok galon dengan cepat</div>
       </div>
       <label class="tf tf-lg with-icon">
@@ -68,7 +68,7 @@
       <div class="tb-brand">
         <svg class="tb-logo" viewBox="0 0 512 512" aria-hidden="true"><use href="#gl-logo"/></svg>
         <div class="tb-text">
-          <h1 class="tb-title" id="scAppName">Galon App</h1>
+          <div class="tb-title" id="scAppName">Galon App</div>
           <div class="tb-sub" id="scClock">—</div>
         </div>
       </div>
@@ -79,8 +79,6 @@
         </button>
       </div>
     </header>
-
-    <main id="mainContent">
 
     <!-- KARTU STOK -->
     <section class="stock-card safe" id="stockCard">
@@ -116,10 +114,10 @@
     <!-- FORM -->
     <section class="form-card" id="formCard" data-mode="AMBIL">
       <div class="demo-notice hidden" id="demoNotice"><span class="ms ms-20" aria-hidden="true">lock</span>Mode Demo — tidak dapat menyimpan transaksi</div>
-      <div class="mode-banner" id="modeBanner" role="status"><span class="ms ms-20" aria-hidden="true" id="modeBannerIc">water_bottle_large</span><span id="modeBannerText">Pengambilan galon</span></div>
+      <div class="mode-banner" id="modeBanner" role="status"><span class="ms ms-20" aria-hidden="true" id="modeBannerIc">logout</span><span id="modeBannerText">Pengambilan galon</span></div>
       <div class="mode-toggle" role="group" aria-label="Jenis transaksi">
-        <button class="mode-btn active ambil" id="modeAmbilBtn"><span class="ms seg-ic" aria-hidden="true">water_bottle_large</span>AMBIL</button>
-        <button class="mode-btn datang" id="modeDatangBtn"><span class="ms seg-ic" aria-hidden="true">local_shipping</span>DATANG</button>
+        <button class="mode-btn active ambil" id="modeAmbilBtn"><span class="ms seg-ic" aria-hidden="true">logout</span>Ambil</button>
+        <button class="mode-btn datang" id="modeDatangBtn"><span class="ms seg-ic" aria-hidden="true">login</span>Datang</button>
       </div>
       <div class="qty-row qty-lg">
         <button class="qty-side" id="minusBtn" aria-label="Kurangi"><span class="ms" aria-hidden="true">remove</span></button>
@@ -144,7 +142,6 @@
             <label class="tf always"><input id="txDateInput" type="date"><span class="tf-label">Tanggal</span></label>
             <label class="tf always"><input id="txTimeInput" type="time"><span class="tf-label">Jam</span></label>
           </div>
-          <div class="field-err hidden" id="timeErr" role="alert"></div>
         </div>
       </div>
       <div class="hidden" id="photoSection">
@@ -159,7 +156,6 @@
           </div>
         </div>
         <div class="photo-hint">Invoice boleh 1 atau 2 foto (foto ke-2 opsional)</div>
-        <div class="field-err hidden" id="photoErr" role="alert"></div>
         <input type="file" id="photoInputCamera" accept="image/*" capture="environment">
         <input type="file" id="photoInputGallery" accept="image/*">
       </div>
@@ -168,18 +164,16 @@
 
     <!-- RIWAYAT -->
     <section class="history-card">
-      <div class="history-hint">Ketuk ⋯ untuk edit/hapus · data lama di Riwayat Lengkap</div>
+      <div class="history-hint">Ketuk kartu untuk detail, edit &amp; hapus · data lama di Riwayat Lengkap</div>
       <div class="tx-list" id="txList"></div>
     </section>
-
-    </main>
 
     <!-- NAVBAR BAWAH (5 menu, mengikuti referensi UI) -->
     <nav class="bottomnav" id="bottomNav" aria-label="Navigasi utama">
       <button type="button" class="nav-item" id="navStatistik"><span class="nav-ic"><span class="ms" aria-hidden="true">insights</span></span><span class="nav-lbl">Statistik</span></button>
-      <button type="button" class="nav-item" id="navSaya" aria-label="Riwayat Saya"><span class="nav-ic"><span class="ms" aria-hidden="true">receipt_long</span></span><span class="nav-lbl">Riwayatku</span></button>
+      <button type="button" class="nav-item" id="navSaya"><span class="nav-ic"><span class="ms" aria-hidden="true">receipt_long</span></span><span class="nav-lbl">Riwayat Saya</span></button>
       <button type="button" class="nav-item nav-input active" id="navInput" aria-current="page"><span class="nav-ic"><span class="ms" aria-hidden="true">add</span></span><span class="nav-lbl">Input</span></button>
-      <button type="button" class="nav-item" id="navRiwayat" aria-label="Riwayat Lengkap"><span class="nav-ic"><span class="ms" aria-hidden="true">history</span></span><span class="nav-lbl">Riwayat</span></button>
+      <button type="button" class="nav-item" id="navRiwayat"><span class="nav-ic"><span class="ms" aria-hidden="true">history</span></span><span class="nav-lbl">Riwayat Lengkap</span></button>
       <button type="button" class="nav-item" id="navTabel"><span class="nav-ic"><span class="ms" aria-hidden="true">table_view</span></span><span class="nav-lbl">Tabel</span></button>
     </nav>
 
@@ -187,7 +181,7 @@
 </div><!-- /app -->
 
 <!-- MENU -->
-<div id="menuModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="menuNama">
+<div id="menuModal" class="modal-backdrop hidden">
   <div class="modal-sheet">
     <div class="sheet-handle"></div>
     <div class="menu-user">
@@ -204,10 +198,10 @@
 </div>
 
 <!-- PANEL ADMIN -->
-<div id="adminModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+<div id="adminModal" class="modal-backdrop hidden">
   <div class="modal-sheet">
     <div class="sheet-handle"></div>
-    <div class="sheet-title" id="adminTitle"><span class="ms" aria-hidden="true">admin_panel_settings</span>Panel Admin</div>
+    <div class="sheet-title"><span class="ms" aria-hidden="true">admin_panel_settings</span>Panel Admin</div>
     <div class="admin-block">
       <div class="admin-block-title"><span class="ms ms-20" aria-hidden="true">inventory_2</span>Koreksi Stok</div>
       <div class="admin-block-desc">Untuk stock opname. Input jumlah galon <strong>hasil hitung fisik aktual</strong> (boleh lebih atau kurang dari catatan sistem). Selisihnya otomatis tercatat sebagai KOREKSI dan tampil di kolom (±) pada Tabel Bulanan.</div>
@@ -215,14 +209,12 @@
         <label class="tf" style="flex:0 0 120px"><input id="correctStockInput" type="number" placeholder=" " min="0" inputmode="numeric"><span class="tf-label">Stok aktual</span></label>
         <label class="tf" style="flex:1;min-width:0"><input id="correctNoteInput" type="text" placeholder=" " maxlength="200"><span class="tf-label">Alasan (wajib)</span></label>
       </div>
-      <div class="field-err hidden" id="correctErr" role="alert"></div>
       <button class="btn btn-purple btn-block" id="correctStockBtn">Simpan Koreksi</button>
     </div>
     <div class="admin-block">
       <div class="admin-block-title"><span class="ms ms-20" aria-hidden="true">campaign</span>Running Text</div>
       <div class="admin-block-desc">Satu teks berjalan di bagian atas aplikasi untuk semua pengguna (petugas, admin, demo). Tampil terus tanpa batas waktu sampai Anda mengedit atau menghapusnya.</div>
       <label class="tf"><textarea id="annPesan" maxlength="300" rows="3" placeholder=" "></textarea><span class="tf-label">Teks running text (maks. 300 karakter)</span></label>
-      <div class="field-err hidden" id="annErr" role="alert"></div>
       <button type="button" class="btn btn-primary btn-block" id="annSendBtn"><span class="ms ms-20" aria-hidden="true">send</span>Kirim Running Text</button>
       <button type="button" class="btn btn-ghost btn-block hidden" id="annDeleteBtn"><span class="ms ms-20" aria-hidden="true">delete</span>Hapus Running Text</button>
     </div>
@@ -251,10 +243,10 @@
 </div>
 
 <!-- KELOLA TRANSAKSI -->
-<div id="deleteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+<div id="deleteModal" class="modal-backdrop hidden">
   <div class="modal-sheet">
     <div class="sheet-handle"></div>
-    <div class="sheet-title" id="deleteTitle">Kelola Transaksi</div>
+    <div class="sheet-title">Kelola Transaksi</div>
     <div class="delete-card">
       <div class="delete-nama" id="deleteNama">—</div>
       <div class="delete-meta" id="deleteMeta">—</div>
@@ -267,11 +259,11 @@
 </div>
 
 <!-- RIWAYAT LENGKAP / SAYA -->
-<div id="historyModal" class="history-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+<div id="historyModal" class="history-backdrop hidden">
   <div class="history-sheet">
     <div class="mt-header">
       <div class="mt-title" id="historyTitle">Riwayat Lengkap</div>
-      <button class="mt-nav" id="historyExportBtn" title="Export PDF" aria-label="Export PDF invoice bulanan"><span class="ms" aria-hidden="true">picture_as_pdf</span></button>
+      <button class="pdf-pill" id="historyExportBtn" title="Export PDF" aria-label="Export PDF invoice bulanan"><span class="ms ms-18" aria-hidden="true">picture_as_pdf</span><span>PDF</span></button>
       <button class="mt-close" id="historyCloseBtn" aria-label="Tutup"><span class="ms" aria-hidden="true">close</span></button>
     </div>
     <div class="hf" id="historyFilters">
@@ -303,10 +295,10 @@
 </div>
 
 <!-- EDIT TRANSAKSI -->
-<div id="editModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+<div id="editModal" class="modal-backdrop hidden">
   <div class="modal-sheet">
     <div class="sheet-handle"></div>
-    <div class="sheet-title" id="editTitle">Edit Transaksi</div>
+    <div class="sheet-title">Edit Transaksi</div>
     <div class="delete-card">
       <div class="delete-nama" id="editNama">—</div>
       <div class="delete-meta" id="editMeta">—</div>
@@ -318,7 +310,6 @@
         <input class="qty-field" id="editQtyInput" type="number" value="1" min="1" max="999" inputmode="numeric" aria-label="Jumlah galon">
         <button type="button" class="qty-side" id="editPlusBtn" aria-label="Tambah"><span class="ms" aria-hidden="true">add</span></button>
       </div>
-      <div class="field-err hidden" id="editQtyErr" role="alert"></div>
     </div>
     <label class="tf"><input id="editNoteInput" type="text" maxlength="200" placeholder=" " autocomplete="off"><span class="tf-label">Catatan (opsional)</span></label>
     <div class="admin-field">
@@ -327,7 +318,6 @@
         <label class="tf always"><input id="editDateInput" type="date"><span class="tf-label">Tanggal</span></label>
         <label class="tf always"><input id="editTimeInput" type="time"><span class="tf-label">Jam</span></label>
       </div>
-      <div class="field-err hidden" id="editWhenErr" role="alert"></div>
     </div>
     <div class="delete-stock" id="editStockPreview">—</div>
     <button class="btn btn-primary btn-block" id="saveEditBtn">Simpan Perubahan</button>
@@ -336,7 +326,7 @@
 </div>
 
 <!-- DIALOG KONFIRMASI (generik) -->
-<div id="confirmModal" class="modal-backdrop center hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+<div id="confirmModal" class="modal-backdrop center hidden">
   <div class="modal-sheet center">
     <div class="sheet-title" id="confirmTitle">Konfirmasi</div>
     <div class="confirm-msg" id="confirmMessage">—</div>
@@ -359,36 +349,8 @@
   </div>
 </div>
 
-<!-- PILIHAN EXPORT PDF (jenis transaksi + isi dokumen) -->
-<div id="exportModal" class="modal-backdrop center hidden" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
-  <div class="modal-sheet center export-card">
-    <div class="sheet-title" id="exportTitle">Export PDF</div>
-    <div class="ex-group">
-      <div class="ex-cap">Jenis transaksi</div>
-      <div class="ex-chips" role="group" aria-label="Jenis transaksi">
-        <button type="button" class="hf-chip active" data-ex-type="ALL" aria-pressed="true">Semua</button>
-        <button type="button" class="hf-chip ambil" data-ex-type="AMBIL" aria-pressed="false">Ambil saja</button>
-        <button type="button" class="hf-chip datang" data-ex-type="DATANG" aria-pressed="false">Datang saja</button>
-      </div>
-    </div>
-    <div class="ex-group">
-      <div class="ex-cap">Isi dokumen</div>
-      <div class="ex-chips" role="group" aria-label="Isi dokumen">
-        <button type="button" class="hf-chip active" data-ex-mode="FULL" aria-pressed="true">Teks + foto</button>
-        <button type="button" class="hf-chip" data-ex-mode="TEXT" aria-pressed="false">Teks saja</button>
-        <button type="button" class="hf-chip" data-ex-mode="PHOTO" aria-pressed="false">Foto saja</button>
-      </div>
-    </div>
-    <div class="ex-note" id="exportNote">—</div>
-    <div class="dlg-actions">
-      <button class="btn btn-text" id="exportCancelBtn">Batal</button>
-      <button class="btn btn-primary" id="exportGoBtn"><span class="ms ms-20" aria-hidden="true">picture_as_pdf</span>Cetak PDF</button>
-    </div>
-  </div>
-</div>
-
 <!-- LAPORAN BULANAN -->
-<div id="monthlyModal" class="monthly-backdrop hidden" role="dialog" aria-modal="true" aria-label="Laporan bulanan">
+<div id="monthlyModal" class="monthly-backdrop hidden">
   <div class="monthly-sheet">
 
     <div class="mt-picker-screen" id="mtPickerScreen">
@@ -426,6 +388,21 @@
     </div>
 
   </div>
+</div>
+
+<!-- LIGHTBOX FOTO INVOICE -->
+<div id="lightbox" class="lb hidden" role="dialog" aria-modal="true" aria-label="Pratinjau foto invoice">
+  <div class="lb-bar">
+    <span class="lb-title">Foto Invoice</span>
+    <div class="lb-zoom">
+      <button type="button" id="lbOut" aria-label="Perkecil"><span class="ms ms-20" aria-hidden="true">zoom_out</span></button>
+      <button type="button" id="lbResetBtn" class="lb-pct" aria-label="Ukuran asli"><span id="lbPct">100%</span></button>
+      <button type="button" id="lbIn" aria-label="Perbesar"><span class="ms ms-20" aria-hidden="true">zoom_in</span></button>
+    </div>
+    <button type="button" class="lb-x" id="lbClose" aria-label="Tutup"><span class="ms" aria-hidden="true">close</span></button>
+  </div>
+  <div class="lb-view" id="lbView"><img id="lbImg" alt="Foto invoice" draggable="false"></div>
+  <a class="lb-open" id="lbOpen" target="_blank" rel="noopener">Buka foto asli</a>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

@@ -126,7 +126,7 @@ const E = {
   mtPrintTitle: $('mtPrintTitle'),
   confirmModal: $('confirmModal'), confirmTitle: $('confirmTitle'), confirmMessage: $('confirmMessage'),
   confirmYesBtn: $('confirmYesBtn'), confirmNoBtn: $('confirmNoBtn'),
-  toast: $('toast'),
+  toast: $('toast'), lightbox: $('lightbox'),
 };
 
 /* ── UTILITY ─────────────────── */
@@ -445,51 +445,74 @@ function driveThumb(url, w) {
   const m = String(url).match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,})/) || String(url).match(/[?&]id=([A-Za-z0-9_-]{10,})/);
   return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w${w || 200}` : '';
 }
+const TXOPEN = new Set();   /* kartu yang sedang terbuka (bertahan saat daftar digambar ulang) */
+function txKey(tx) { return tx.id || `${tx.timestamp}|${tx.kode}`; }
+function shortDay(raw) {   /* 'yyyy-MM-dd' → 'Sen, 05 Okt' */
+  const m = String(raw||'').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!m) return '—';
+  const mo = Number(m[2]), d = Number(m[3]);
+  return `${HARI_SHORT_ID[new Date(Number(m[1]), mo-1, d).getDay()]}, ${pad2(d)} ${BULAN_SHORT_ID[mo]}`;
+}
+/* Gambar thumbnail baru dimuat saat kartu pertama kali dibuka (hemat data untuk daftar panjang). */
+function loadTxImgs(div) { div.querySelectorAll('img[data-src]').forEach(im => { im.src = im.dataset.src; im.removeAttribute('data-src'); }); }
+
+/* Kartu transaksi ringkas + dapat dibuka (chip "v"):
+   KEPALA  = nama + jam (+ ikon penanda) | lencana jenis · jumlah · chip panah
+   DETAIL  = lencana BARU/SUSULAN/EDIT + tombol Kelola | catatan | foto invoice (ketuk = perbesar) | dicatat/diedit */
 function buildTxItem(tx, colorClass, mine) {
   const isAmbil=tx.jenis==='AMBIL', isKoreksi=tx.jenis==='KOREKSI';
   const pillClass = isKoreksi?'koreksi':isAmbil?'ambil':'datang';
   const qtyClass  = isKoreksi?(tx.qty>0?'plus':tx.qty<0?'minus':'neutral'):isAmbil?'minus':'plus';
   const sign      = isAmbil?'−':isKoreksi?(tx.qty>0?'+':tx.qty<0?'−':''):'+';
   const lab = TX_LABEL[tx.jenis] || [tx.jenis, 'receipt_long'];
-  const pills = txPill(pillClass, lab[1], esc(lab[0])) +
-    (tx.isNew    ? txPill('baru',    'auto_awesome',       'Baru')    : '') +   /* transaksi hari ini */
-    (tx.susulan  ? txPill('susulan', 'history_toggle_off', 'Susulan') : '') +
-    (tx.editedAt ? txPill('edit',    'edit',               'Edit')    : '');
-  const noteHtml  = tx.note ? `<div class="tx-note-box">${ic('chat','ms-20')}<span class="tx-note-text">${esc(tx.note)}</span></div>` : '';
-  const photos    = txPhotos(tx);
-  const photoHtml = photos.length ? '<span class="tx-thumbs">' + photos.map((u, i) => {
-    const th = driveThumb(u), lbl = 'Foto invoice' + (photos.length > 1 ? ' ' + (i + 1) : '');
-    return `<a class="tx-thumb" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${lbl}">${th ? `<img src="${esc(th)}" alt="" loading="lazy" decoding="async">` : ic('photo_camera','ms-20')}</a>`;
-  }).join('') + '</span>' : '';
-  const stamp = tx.editedAt
-    ? `diedit ${esc(formatDicatat(tx.editedAt))}`
-    : `dicatat ${esc(formatDicatat(tx.timestamp))}`;
+  const key = txKey(tx), open = TXOPEN.has(key), photos = txPhotos(tx);
   const hhmm = tx.time ? tx.time.substring(0,5) : '—';
-  const moreHtml = canManageTx(tx) ? '<button type="button" class="tx-more" aria-label="Edit atau hapus">' + ic('more_horiz') + '</button>' : '';
-  /* Mode "Riwayat Saya": nama selalu milik sendiri, jadi yang tampil tanggal + jam. */
+
+  const extra = (tx.isNew    ? txPill('baru',    'auto_awesome',       'Baru')    : '') +
+                (tx.susulan  ? txPill('susulan', 'history_toggle_off', 'Susulan') : '') +
+                (tx.editedAt ? txPill('edit',    'edit',               'Edit')    : '');
+  const manageBtn = canManageTx(tx) ? `<button type="button" class="tx-manage">${ic('tune','ms-18')}<span>Kelola Transaksi</span></button>` : '';
+  const topHtml = (extra || manageBtn) ? `<div class="tx-d-top"><span class="tx-pills">${extra}</span>${manageBtn}</div>` : '';
+  const noteHtml = tx.note ? `<div class="tx-note-box">${ic('chat','ms-20')}<span class="tx-note-text">${esc(tx.note)}</span></div>` : '';
+  const photoHtml = photos.length ? '<div class="tx-d-photos"><div class="tx-d-label">Foto Invoice</div><div class="tx-thumbs">' + photos.map((u, i) => {
+    const th = driveThumb(u, 240), lbl = 'Perbesar foto invoice' + (photos.length > 1 ? ' ' + (i + 1) : '');
+    return `<button type="button" class="tx-thumb" data-url="${esc(u)}" aria-label="${lbl}">${th ? `<img data-src="${esc(th)}" alt="" decoding="async">` : ic('photo_camera','ms-20')}</button>`;
+  }).join('') + '</div></div>' : '';
+  const stamp = `dicatat ${esc(formatDicatat(tx.timestamp))}` + (tx.editedAt ? ` · diedit ${esc(formatDicatat(tx.editedAt))}` : '');
+
+  const flags = (tx.note ? ic('chat','ms-16') : '') + (photos.length ? ic('photo_camera','ms-16') : '') +
+                (tx.susulan ? ic('history_toggle_off','ms-16') : '') + (tx.editedAt ? ic('edit','ms-16') : '');
+  /* Mode "Riwayat Saya": nama selalu milik sendiri, jadi yang tampil hari + tanggal. */
   const who = mine
-    ? `<span class="tx-nama tx-when-date">${ic('calendar_today','ms-18')}${esc(formatTanggalPendek(tx.date))}</span><span class="tx-time">${esc(hhmm)}</span>`
+    ? `<span class="tx-nama">${esc(shortDay(tx.date))}</span><span class="tx-time">${esc(hhmm)}</span>`
     : `<span class="tx-nama">${esc(tx.nama||tx.kode)}</span><span class="tx-time">${esc(hhmm)}</span>`;
+
   const div = document.createElement('div');
   const flashCls = (S.flash && S.flash === `${tx.timestamp}|${tx.kode}`) ? ' tx-flash' : '';
-  div.className = `tx-item ${colorClass}${flashCls}`;
+  div.className = `tx-item ${colorClass}${open ? ' open' : ''}${flashCls}`;
   div.innerHTML = `
-    <div class="tx-row1"><div class="tx-who">${who}</div>${moreHtml}</div>
-    <div class="tx-row2">
-      <span class="tx-pills">${pills}</span>
-      <div class="tx-qty ${qtyClass}">${sign}${Math.abs(tx.qty)}</div>
+    <div class="tx-head" role="button" tabindex="0" aria-expanded="${open}">
+      <div class="tx-who">${who}${flags ? `<span class="tx-flags" aria-hidden="true">${flags}</span>` : ''}</div>
+      <div class="tx-right">${txPill(pillClass, lab[1], esc(lab[0]))}<span class="tx-qty ${qtyClass}">${sign}${Math.abs(tx.qty)}</span><span class="tx-chev" aria-hidden="true">${ic('expand_more')}</span></div>
     </div>
-    ${noteHtml}
-    <div class="tx-row3"><span class="tx-sisa">${stamp}</span>${photoHtml}</div>`;
+    <div class="tx-detail"><div class="tx-detail-in"><div class="tx-dbody">${topHtml}${noteHtml}${photoHtml}<div class="tx-d-foot">${ic('schedule','ms-16')}<span>${stamp}</span></div></div></div></div>`;
+
+  const head = div.querySelector('.tx-head');
+  const toggle = () => {
+    if (head._lp && Date.now() - head._lp < 900) return;   /* tekan-tahan baru saja membuka menu kelola */
+    const on = div.classList.toggle('open');
+    head.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if (on) { TXOPEN.add(key); loadTxImgs(div); } else TXOPEN.delete(key);
+    setActivity();
+  };
+  head.addEventListener('click', toggle);
+  head.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  if (open) loadTxImgs(div);
   div.querySelectorAll('.tx-thumb img').forEach(img => img.addEventListener('error', () => { img.parentNode.innerHTML = ic('photo_camera','ms-20'); }, { once: true }));   /* thumbnail gagal dimuat (mis. berkas tidak dibagikan) → ikon */
-  setupLongPress(div, tx);
-  const moreBtn = div.querySelector('.tx-more');
-  if (moreBtn) {
-    const stop = e => e.stopPropagation();   /* jangan memicu tekan-tahan milik kartu */
-    moreBtn.addEventListener('touchstart', stop, { passive:true });
-    moreBtn.addEventListener('mousedown', stop);
-    moreBtn.addEventListener('click', e => { e.stopPropagation(); setActivity(); handleLongPress(tx); });
-  }
+  div.querySelectorAll('.tx-thumb').forEach(b => b.addEventListener('click', () => { setActivity(); openLightbox(b.dataset.url); }));
+  const mg = div.querySelector('.tx-manage');
+  if (mg) mg.addEventListener('click', () => { setActivity(); handleLongPress(tx); });
+  setupLongPress(head, tx);   /* tekan-tahan pada kepala kartu = menu kelola (jalan pintas) */
   return div;
 }
 
@@ -550,7 +573,7 @@ function setupLongPress(el, tx) {
   function onStart(x,y) {
     startX=x; startY=y;
     el.classList.add('pressing');
-    timer = setTimeout(() => { timer=null; el.classList.remove('pressing'); buzz(30); handleLongPress(tx); }, LONG_PRESS_MS);
+    timer = setTimeout(() => { timer=null; el.classList.remove('pressing'); el._lp = Date.now(); buzz(30); handleLongPress(tx); }, LONG_PRESS_MS);
   }
   function onCancel() { if(timer){clearTimeout(timer);timer=null;} el.classList.remove('pressing'); }
   el.addEventListener('touchstart', e=>{const t=e.touches[0];onStart(t.clientX,t.clientY);},{passive:true});
@@ -1377,11 +1400,8 @@ function renderHistory() {
   const all = HIST.items, items = filteredHistory(), label = `${BULAN_ID[HIST.month]} ${HIST.year}`;
   let ambil = 0, datang = 0;
   items.forEach(t => { if (t.jenis === 'AMBIL') ambil += t.qty; else if (t.jenis === 'DATANG') datang += t.qty; });
-  const sub = [label, `${items.length}${items.length !== all.length ? ' dari ' + all.length : ''} transaksi`];
-  if (ambil)  sub.push(`Ambil ${ambil}`);
-  if (datang) sub.push(`Datang ${datang}`);
-  if (HIST.mine) sub.push('milik Anda');
-  E.historySub.textContent = sub.join(' · ');
+  E.historySub.innerHTML = `<div class="hs-bar"><span class="hs-i"><b>${items.length}</b>${items.length !== all.length ? ' / ' + all.length : ''} Transaksi</span><span class="hs-sep"></span>` +
+    `<span class="hs-i ambil"><i></i>Ambil: <b>${ambil}</b></span><span class="hs-sep"></span><span class="hs-i datang"><i></i>Datang: <b>${datang}</b></span></div>`;
   E.historyEmpty.textContent = all.length ? 'Tidak ada transaksi yang cocok dengan filter.'
     : HIST.mine ? `Belum ada transaksi Anda pada ${label}.` : `Tidak ada transaksi pada ${label}.`;
   if (!items.length) {
@@ -1398,6 +1418,25 @@ function renderHistory() {
   if (rest > 0) E.historyMore.textContent = `Tampilkan lagi (sisa ${rest})`;
   E.historyScroll.scrollTop = top;
 }
+
+/* ── LIGHTBOX FOTO INVOICE: perbesar/perkecil (tombol / roda mouse), geser saat diperbesar ── */
+const LB = { el: $('lightbox'), view: $('lbView'), img: $('lbImg'), pct: $('lbPct'), open: $('lbOpen'), z: 1, x: 0, y: 0, drag: null, moved: false };
+function lbApply(dragging) {
+  LB.img.style.transition = dragging ? 'none' : 'transform .12s ease-out';
+  LB.img.style.transform = `translate(${LB.x}px, ${LB.y}px) scale(${LB.z})`;
+  LB.pct.textContent = Math.round(LB.z * 100) + '%';
+  LB.view.classList.toggle('zoomed', LB.z > 1);
+}
+function lbZoom(d) { LB.z = Math.min(4, Math.max(1, LB.z + d)); if (LB.z === 1) { LB.x = 0; LB.y = 0; } lbApply(false); }
+function lbReset() { LB.z = 1; LB.x = 0; LB.y = 0; lbApply(false); }
+function openLightbox(url) {
+  LB.img.onerror = () => toast('Foto tidak dapat dimuat. Coba "Buka foto asli".', 'err');
+  LB.img.src = driveThumb(url, 1600) || url;
+  LB.open.href = url;
+  lbReset();
+  LB.el.classList.remove('hidden');
+}
+function closeLightbox() { LB.el.classList.add('hidden'); LB.img.removeAttribute('src'); }
 
 /* ── EXPORT PDF INVOICE BULANAN (dari Riwayat) ───────────────────────────
    Dokumen cetak dibangun dari bulan yang sedang dibuka di Riwayat, mengikuti filter yang aktif (jenis / tanggal):
@@ -1514,7 +1553,9 @@ function updateSubmitText() {
   E.submitBtn.setAttribute('data-mode', S.mode);
   E.submitBtn.setAttribute('data-state','idle');
   if (!qtyValid) { E.submitBtn.textContent = 'Jumlah minimal 1'; return; }
-  E.submitBtn.innerHTML = ic('send','ms-20') + `<span>${S.mode==='AMBIL' ? 'Ambil Galon' : 'Tambah Galon'}</span>`;
+  const after = S.mode==='AMBIL'?S.stock-S.qty:S.stock+S.qty;
+  const arrow = S.mode==='AMBIL'?'↓':'↑';
+  E.submitBtn.innerHTML = ic('send','ms-20') + `<span>${S.mode==='AMBIL' ? 'Ambil Galon' : 'Tambah Galon'} · ${S.stock} ${arrow} ${after}</span>`;
 }
 function setSubmitState(state) {
   S.submitState = state;
@@ -1911,7 +1952,7 @@ function doDeleteRunningText() {
 /* ███ 7. EVENT & INIT ███ */
 /* Esc menutup dialog/lembar yang paling atas. */
 function closeTopDialog() {
-  const order = [['confirmModal', hideConfirm], ['pickerModal', closePhotoPicker], ['editModal', closeEditModal], ['deleteModal', closeDeleteModal],
+  const order = [['lightbox', closeLightbox], ['confirmModal', hideConfirm], ['pickerModal', closePhotoPicker], ['editModal', closeEditModal], ['deleteModal', closeDeleteModal],
                  ['adminModal', closeAdmin], ['menuModal', closeMenu], ['monthlyModal', closeMonthlyTable], ['historyModal', closeHistory]];
   for (const [id, fn] of order) if (!E[id].classList.contains('hidden')) { fn(); return true; }
   return false;
@@ -2026,6 +2067,17 @@ function bindEvents() {
   E.confirmYesBtn.addEventListener('click', ()=>{ const cb=_confirmCallback; hideConfirm(); if (cb) cb(); });
   E.confirmNoBtn.addEventListener('click',  hideConfirm);
   E.confirmModal.addEventListener('click', ev=>{ if(ev.target===E.confirmModal) hideConfirm(); });
+
+  /* Lightbox foto */
+  $('lbIn').addEventListener('click', ()=>lbZoom(.5));
+  $('lbOut').addEventListener('click', ()=>lbZoom(-.5));
+  $('lbResetBtn').addEventListener('click', lbReset);
+  $('lbClose').addEventListener('click', closeLightbox);
+  LB.view.addEventListener('wheel', ev=>{ ev.preventDefault(); lbZoom(ev.deltaY < 0 ? .25 : -.25); }, { passive:false });
+  LB.view.addEventListener('pointerdown', ev=>{ LB.moved = false; if (LB.z <= 1) return; LB.drag = { px:ev.clientX, py:ev.clientY, x:LB.x, y:LB.y }; try { LB.view.setPointerCapture(ev.pointerId); } catch(_) {} });
+  LB.view.addEventListener('pointermove', ev=>{ if (!LB.drag) return; const dx = ev.clientX-LB.drag.px, dy = ev.clientY-LB.drag.py; if (Math.hypot(dx,dy) > 4) LB.moved = true; LB.x = LB.drag.x+dx; LB.y = LB.drag.y+dy; lbApply(true); });
+  ['pointerup','pointercancel'].forEach(t => LB.view.addEventListener(t, ()=>{ LB.drag = null; }));
+  LB.view.addEventListener('click', ev=>{ if (LB.moved) { LB.moved = false; return; } if (ev.target === LB.view) closeLightbox(); });
 
   /* Activity */
   ['pointerdown','keydown','touchstart'].forEach(ev=>{
