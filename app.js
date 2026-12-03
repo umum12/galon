@@ -433,7 +433,8 @@ function renderStock(animate=false) {
    baris 1 = nama + jam (di sampingnya) · ⋯   |   baris 2 = lencana berikon · jumlah   |   keterangan (kotak sendiri)
    |   kaki = "dicatat/diedit …" (kiri) · chip Foto (kanan).
    Lencana: JENIS · BARU (hari ini) · SUSULAN (waktu kejadian ≠ waktu input) · EDIT (pernah diedit). */
-const TX_LABEL = { AMBIL: ['Ambil', 'logout'], DATANG: ['Datang', 'login'], KOREKSI: ['Koreksi', 'tune'] };
+const TX_LABEL = { AMBIL: ['Ambil', 'output'], DATANG: ['Datang', 'add_circle'], KOREKSI: ['Koreksi', 'tune'] };
+const MODE_ICON = { AMBIL: 'output', DATANG: 'add_circle' };   /* Ambil = galon keluar · Datang = galon ditambah */
 function txPill(cls, icon, label) { return `<span class="tx-pill ${cls}">${ic(icon, 'ms-16')}${label}</span>`; }
 /* Foto transaksi: 1–2 tautan (klien lama/cache lama hanya punya photoUrl). Hanya http(s) — tolak javascript:/data:. */
 function txPhotos(tx) {
@@ -489,7 +490,7 @@ function buildTxItem(tx, colorClass, mine) {
 
   const div = document.createElement('div');
   const flashCls = (S.flash && S.flash === `${tx.timestamp}|${tx.kode}`) ? ' tx-flash' : '';
-  div.className = `tx-item ${colorClass}${open ? ' open' : ''}${flashCls}`;
+  div.className = `tx-item ${colorClass} t-${pillClass}${open ? ' open' : ''}${flashCls}`;
   div.innerHTML = `
     <div class="tx-head" role="button" tabindex="0" aria-expanded="${open}">
       <div class="tx-who">${who}${flags ? `<span class="tx-flags" aria-hidden="true">${flags}</span>` : ''}</div>
@@ -1541,7 +1542,11 @@ function syncFormTheme() {
   const datang = S.mode === 'DATANG';
   E.formCard.setAttribute('data-mode', datang ? 'DATANG' : 'AMBIL');
   E.formCard.classList.toggle('has-qty', Number.isInteger(S.qty) && S.qty >= 1);
-  E.modeBannerIc.textContent = datang ? 'login' : 'logout';
+  /* Header + navbar aplikasi ikut berwarna (merah redup = Ambil, hijau redup = Datang) mulai Qty 1; Qty 0 = netral. */
+  const on = Number.isInteger(S.qty) && S.qty >= 1;
+  document.body.classList.toggle('theme-ambil', on && !datang);
+  document.body.classList.toggle('theme-datang', on && datang);
+  E.modeBannerIc.textContent = MODE_ICON[datang ? 'DATANG' : 'AMBIL'];
   E.modeBannerText.textContent = datang ? 'Stok datang' : 'Pengambilan galon';
 }
 function updateSubmitText() {
@@ -1555,7 +1560,7 @@ function updateSubmitText() {
   if (!qtyValid) { E.submitBtn.textContent = 'Jumlah minimal 1'; return; }
   const after = S.mode==='AMBIL'?S.stock-S.qty:S.stock+S.qty;
   const arrow = S.mode==='AMBIL'?'↓':'↑';
-  E.submitBtn.innerHTML = ic('send','ms-20') + `<span>${S.mode==='AMBIL' ? 'Ambil Galon' : 'Tambah Galon'} · ${S.stock} ${arrow} ${after}</span>`;
+  E.submitBtn.innerHTML = ic(MODE_ICON[S.mode],'ms-20') + `<span>${S.mode==='AMBIL' ? 'Ambil Galon' : 'Tambah Galon'} · ${S.stock} ${arrow} ${after}</span>`;
 }
 function setSubmitState(state) {
   S.submitState = state;
@@ -1777,6 +1782,14 @@ function newestOwnTxKey(list) {
   return `${t.timestamp}|${t.kode}`;
 }
 function flashTx(key) { S.flash = key || ''; if (key) buzz(40); }
+/* Setelah transaksi tersimpan: gulir ke "Transaksi Hari Ini" (atau ke kartunya bila jatuh di grup lain); kartu baru berdenyut lewat .tx-flash. */
+function scrollToNewTx() {
+  requestAnimationFrame(() => {
+    const card = E.txList.querySelector('.tx-flash'), grp = E.txList.querySelector('.tx-group');
+    const target = (card && card.closest('.tx-group') !== grp) ? card : (grp || card);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
 function clearFlashLater() {
   if (!S.flash) return;
   setTimeout(() => {
@@ -1795,7 +1808,7 @@ function doSaveTransaction() {
         if(res&&res.message==='SESSION_EXPIRED'){onSessionExpired();return;}
         if(!res||!res.ok){fx('fail');toast('Gagal menyimpan: '+((res&&res.message)||'tidak ada respons dari server.'),'err',4500);return;}
         E.noteInput.value=''; clearPhotos();
-        S.qty=0; E.qtyInput.value=0; resetTxWhen(); flashTx(newestOwnTxKey(res.recent)); applyData(res); clearFlashLater(); fx('success');
+        S.qty=0; E.qtyInput.value=0; resetTxWhen(); flashTx(newestOwnTxKey(res.recent)); applyData(res); clearFlashLater(); scrollToNewTx(); fx('success');
         const sisa = Number(res.stock);
         toast(`${mode==='AMBIL'?'Ambil':'Galon datang'} ${qty} galon tersimpan. Sisa stok: ${sisa}${sisa<0?' (minus, cek pencatatan)':''}.`,'ok',4000);
         if(photosSent===2&&res.photos!==2) toast('Server belum diperbarui: hanya foto pertama yang tersimpan. Terapkan Logic.gs terbaru.','err',7000);   /* backend lama mengabaikan foto ke-2 */

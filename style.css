@@ -840,6 +840,32 @@ button.photo-thumb:active { background: var(--md-surface-container); }
 .lb-view img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; transform-origin: center; }
 .lb-open { align-self: center; flex-shrink: 0; color: #cbd0e6; font-size: 13px; font-weight: 500; text-decoration: underline; padding: 6px 12px; }
 
+/* 15m. TOMBOL KIRIM LENGKET, WARNA KARTU MENURUT JENIS, DENYUT KARTU BARU ─── */
+/* Tombol kirim menempel tepat di atas navbar selama kartu form masih terlihat; di luar itu ikut tergulir seperti biasa. */
+.submit-btn { position: sticky; bottom: calc(var(--nav-total) + 10px); z-index: 6; }
+.submit-btn:not(:disabled), .submit-btn[data-state="submitting"] { box-shadow: 0 8px 20px rgba(27,27,31,.24); }
+/* Warna denyut kartu baru mengikuti jenis */
+.tx-item.t-ambil   { --pc: var(--md-error); }
+.tx-item.t-datang  { --pc: var(--md-success); }
+.tx-item.t-koreksi { --pc: var(--md-tertiary); }
+/* Kartu terbaru berdenyut (warna mengikuti jenis) */
+@keyframes txPulse {
+  0%   { transform: scale(1);     box-shadow: 0 0 0 0 color-mix(in srgb, var(--pc) 60%, transparent); }
+  50%  { transform: scale(1.025); box-shadow: 0 0 0 10px transparent; }
+  100% { transform: scale(1);     box-shadow: 0 0 0 0 transparent; }
+}
+.tx-item.tx-flash { animation: txPulse .8s ease-out 3; }
+.tx-group, .tx-item { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 76px); }
+
+/* 15n. HEADER + NAVBAR APLIKASI BERWARNA MENURUT MODE (aktif saat Qty >= 1 di form Input) ─── */
+.topbar, .bottomnav { transition: background .25s ease, border-color .25s ease; }
+body.theme-ambil  .topbar, body.theme-ambil  .bottomnav { background: #fbe4e1; border-color: #f0b3ac; }
+body.theme-datang .topbar, body.theme-datang .bottomnav { background: #dff3e5; border-color: #9fd7b0; }
+body.theme-ambil  .nav-item.active { color: #8c1d18; }
+body.theme-datang .nav-item.active { color: #00522a; }
+body.theme-ambil  .nav-input.active .nav-ic { background: var(--md-error); }
+body.theme-datang .nav-input.active .nav-ic { background: var(--md-success); }
+
 /* 15b. PREFERENSI GERAK BERKURANG */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
