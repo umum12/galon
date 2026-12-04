@@ -470,7 +470,7 @@ function loadTxImgs(div) { div.querySelectorAll('img[data-src]').forEach(im => {
 /* Kartu transaksi ringkas + dapat dibuka (chip "v"):
    KEPALA  = nama + jam (+ ikon penanda) | lencana jenis · jumlah · chip panah
    DETAIL  = lencana BARU/SUSULAN/EDIT + tombol Kelola | catatan | foto invoice (ketuk = perbesar) | dicatat/diedit */
-function buildTxItem(tx, colorClass, mine) {
+function buildTxItem(tx, colorClass, mine, bubble) {
   const isAmbil=tx.jenis==='AMBIL', isKoreksi=tx.jenis==='KOREKSI';
   const pillClass = isKoreksi?'koreksi':isAmbil?'ambil':'datang';
   const qtyClass  = isKoreksi?(tx.qty>0?'plus':tx.qty<0?'minus':'neutral'):isAmbil?'minus':'plus';
@@ -499,6 +499,7 @@ function buildTxItem(tx, colorClass, mine) {
   const div = document.createElement('div');
   const flashCls = (S.flash && S.flash === `${tx.timestamp}|${tx.kode}`) ? ' tx-flash' : '';
   div.className = `tx-item ${colorClass} t-${pillClass}${open ? ' open' : ''}${flashCls}`;
+  if (flashCls && S.flashAt) div.style.animationDelay = '-' + Math.max(0, Date.now() - S.flashAt) + 'ms';   /* digambar ulang di tengah sorotan: lanjutkan, jangan ulang dari awal */
   div.innerHTML = `
     <div class="tx-head" role="button" tabindex="0" aria-expanded="${open}">
       <div class="tx-who"><span class="tx-nama">${nameHtml}</span><span class="tx-meta"><span class="tx-time">${esc(hhmm)}</span>${flags ? `<span class="tx-flags" aria-hidden="true">${flags}</span>` : ''}</span></div>
@@ -522,7 +523,42 @@ function buildTxItem(tx, colorClass, mine) {
   const mg = div.querySelector('.tx-manage');
   if (mg) mg.addEventListener('click', () => { setActivity(); handleLongPress(tx); });
   setupLongPress(head, tx);   /* tekan-tahan pada kepala kartu = menu kelola (jalan pintas) */
+  if (bubble) {   /* kartu yang baru disimpan: bubble komik di atasnya */
+    const wrap = document.createElement('div');
+    wrap.className = 'tx-hlwrap';
+    wrap.appendChild(buildBubble());
+    wrap.appendChild(div);
+    return wrap;
+  }
   return div;
+}
+
+/* Bubble komik di atas kartu yang baru disimpan: muncul bersama sorotan, hilang sendiri setelah 5 detik atau lewat tombol X. */
+const BUBBLE_TEXT = 'Ketuk kartu untuk detail, edit & hapus data lama di Riwayat Lengkap';
+const BUBBLE_MS = 5000;
+function buildBubble() {
+  const b = document.createElement('div');
+  b.className = 'tx-bubble';
+  b.setAttribute('role', 'status');
+  b.style.animationDelay = '-' + Math.max(0, Date.now() - (S.bubbleAt || Date.now())) + 'ms';   /* sisa umur bila digambar ulang */
+  const t = document.createElement('span'); t.className = 'tx-bubble-text'; t.textContent = BUBBLE_TEXT;
+  const x = document.createElement('button'); x.type = 'button'; x.className = 'tx-bubble-x'; x.setAttribute('aria-label', 'Tutup petunjuk');
+  x.innerHTML = ic('close', 'ms-18');
+  x.addEventListener('click', ev => { ev.stopPropagation(); dismissBubble(); });
+  b.appendChild(t); b.appendChild(x);
+  return b;
+}
+function startBubble(key) {
+  if (!key) return;
+  S.bubbleKey = key; S.bubbleAt = Date.now();
+  setTimeout(() => {   /* animasi CSS sudah memudar di detik ke-5; cukup bersihkan */
+    if (S.bubbleKey !== key) return;
+    S.bubbleKey = ''; document.querySelectorAll('.tx-bubble').forEach(b => b.remove());
+  }, BUBBLE_MS);
+}
+function dismissBubble() {   /* tombol X */
+  S.bubbleKey = '';
+  document.querySelectorAll('.tx-bubble').forEach(b => { b.classList.add('closing'); setTimeout(() => b.remove(), 230); });
 }
 
 /* Daftar bertanggal: header per hari + warna bergantian per hari. Dipakai kartu Riwayat & Riwayat Lengkap. */
@@ -566,7 +602,7 @@ function renderRecent() {
     if (!g.items.length) {
       sec.insertAdjacentHTML('beforeend', `<div class="tx-group-empty">${g.empty}</div>`);
     } else {
-      g.items.forEach(tx => sec.appendChild(buildTxItem(g.isNew ? Object.assign({}, tx, { isNew: true }) : tx, 'tx-day-a')));
+      g.items.forEach(tx => sec.appendChild(buildTxItem(g.isNew ? Object.assign({}, tx, { isNew: true }) : tx, 'tx-day-a', undefined, !!S.bubbleKey && S.bubbleKey === `${tx.timestamp}|${tx.kode}`)));
     }
     E.txList.appendChild(sec);
   });
@@ -1755,27 +1791,28 @@ function maybeAutoRefresh() {
 }
 
 /* Transaksi milik sendiri terbaru = yang baru saja disimpan (waktu input terbesar). */
-function newestOwnTxKey(list) {
-  const mine = (list || []).filter(t => S.user && t.kode === S.user.kode);
+function newestOwnTxKey(list, jenis) {   /* hanya milik user ini (kode sama), dan jenis yang baru disimpan bila diketahui */
+  const mine = (list || []).filter(t => S.user && t.kode === S.user.kode && (!jenis || t.jenis === jenis));
   if (!mine.length) return '';
   const t = mine.reduce((a, b) => String(b.timestamp) > String(a.timestamp) ? b : a);
   return `${t.timestamp}|${t.kode}`;
 }
-function flashTx(key) { S.flash = key || ''; if (key) buzz(40); }
+function flashTx(key) { S.flash = key || ''; S.flashAt = key ? Date.now() : 0; if (key) buzz(40); }
 /* Setelah transaksi tersimpan: gulir ke "Transaksi Hari Ini" (atau ke kartunya bila jatuh di grup lain); kartu baru berdenyut lewat .tx-flash. */
-function scrollToNewTx() {
+function scrollToNewTx() {   /* gulir halus ke kartu milik user (di tengah layar agar bubble di atasnya terlihat) */
   requestAnimationFrame(() => {
-    const card = E.txList.querySelector('.tx-flash'), grp = E.txList.querySelector('.tx-group');
-    const target = (card && card.closest('.tx-group') !== grp) ? card : (grp || card);
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const target = E.txList.querySelector('.tx-flash') || E.txList.querySelector('.tx-group');
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 }
-function clearFlashLater() {
+function clearFlashLater() {   /* sorotan kuning berlangsung 4 detik (animasi CSS), lalu kelas dilepas */
   if (!S.flash) return;
+  const key = S.flash;
   setTimeout(() => {
-    S.flash = '';
+    if (S.flash !== key) return;
+    S.flash = ''; S.flashAt = 0;
     document.querySelectorAll('.tx-flash').forEach(el => el.classList.remove('tx-flash'));
-  }, 2600);
+  }, 4200);
 }
 
 /* ── SAVE TX ─────────────────── */
@@ -1788,7 +1825,7 @@ function doSaveTransaction() {
         if(res&&res.message==='SESSION_EXPIRED'){onSessionExpired();return;}
         if(!res||!res.ok){fx('fail');toast('Gagal menyimpan: '+((res&&res.message)||'tidak ada respons dari server.'),'err',4500);return;}
         E.noteInput.value=''; clearPhotos();
-        S.qty=0; E.qtyInput.value=0; resetTxWhen(); flashTx(newestOwnTxKey(res.recent)); applyData(res); clearFlashLater(); scrollToNewTx(); fx('success');
+        S.qty=0; E.qtyInput.value=0; resetTxWhen(); { const fk = newestOwnTxKey(res.recent, mode); flashTx(fk); startBubble(fk); } applyData(res); clearFlashLater(); scrollToNewTx(); fx('success');
         const sisa = Number(res.stock);
         toast(`${mode==='AMBIL'?'Ambil':'Galon datang'} ${qty} galon tersimpan. Sisa stok: ${sisa}${sisa<0?' (minus, cek pencatatan)':''}.`,'ok',4000);
         if(photosSent===2&&res.photos!==2) toast('Server belum diperbarui: hanya foto pertama yang tersimpan. Terapkan Logic.gs terbaru.','err',7000);   /* backend lama mengabaikan foto ke-2 */

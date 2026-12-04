@@ -967,6 +967,41 @@ body.theme-datang .nav-input.active .nav-ic { background: var(--md-success); }
   body.mt-printing .mt-xl .x-t { font-size: 14px; }
 }
 
+/* 15q. SOROTAN KUNING 4 DETIK + BUBBLE KOMIK PADA KARTU YANG BARU DISIMPAN ─── */
+@keyframes txHl {
+  0%, 20%, 40%, 60%, 80% { background-color: #FEF9C3; border-color: #FBBF24; transform: scale(1); box-shadow: 0 0 6px 1px rgba(251,191,36,.45); }
+  10%, 30%, 50%, 70%     { background-color: #FEF9C3; border-color: #F59E0B; transform: scale(1.015); box-shadow: 0 0 0 7px rgba(251,191,36,.18), 0 0 22px 5px rgba(251,191,36,.7); }
+  100%                   { background-color: #ffffff; border-color: #d3daf6; transform: scale(1); box-shadow: 0 2px 12px rgba(33,81,218,.08); }   /* kembali halus ke kondisi normal */
+}
+.tx-item.tx-flash { animation: txHl 4s ease-in-out; }
+.tx-hlwrap { position: relative; }
+.tx-bubble { position: absolute; z-index: 8; left: 6px; bottom: calc(100% + 16px); max-width: min(calc(100% - 12px), 340px);
+  display: flex; align-items: flex-start; gap: 8px; padding: 9px 8px 9px 14px;
+  background: #fff; color: #1b1b1f; border: 2.5px solid #1b1b1f; border-radius: 18px; box-shadow: 3px 3px 0 #1b1b1f;
+  font-size: 13px; font-weight: 700; line-height: 1.35; transform-origin: 36px 100%;
+  animation: bubbleLife 5s ease-out forwards; }
+.tx-bubble::before, .tx-bubble::after { content: ''; position: absolute; width: 0; height: 0; border-style: solid; }
+.tx-bubble::before { left: 26px; bottom: -17px; border-width: 15px 11px 0 11px; border-color: #1b1b1f transparent transparent transparent; }   /* ekor (garis tepi) menunjuk ke kartu */
+.tx-bubble::after  { left: 29.5px; bottom: -11px; border-width: 11px 7.5px 0 7.5px; border-color: #fff transparent transparent transparent; }  /* isi ekor */
+.tx-bubble-text { min-width: 0; padding-top: 1px; }
+.tx-bubble-x { appearance: none; border: none; position: relative; flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: #1b1b1f; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+.tx-bubble-x::after { content: ''; position: absolute; inset: -10px; }   /* area sentuh lebih luas */
+.tx-bubble-x .ms { font-size: 16px; }
+.tx-bubble.closing { animation: bubbleOut .22s ease forwards; animation-delay: 0s !important; pointer-events: none; }
+@keyframes bubbleLife {
+  0%   { opacity: 0; transform: translateY(8px) scale(.85); }
+  6%   { opacity: 1; transform: translateY(0) scale(1.05); }
+  10%  { opacity: 1; transform: translateY(0) scale(1); }
+  92%  { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-4px) scale(.96); }
+}
+@keyframes bubbleOut { to { opacity: 0; transform: translateY(4px) scale(.9); } }
+@media (prefers-reduced-motion: reduce) {
+  .tx-item.tx-flash { animation: none !important; background: #FEF9C3; border-color: #FBBF24; box-shadow: 0 0 0 4px rgba(251,191,36,.45); }
+  .tx-bubble { animation: none !important; opacity: 1; }
+  .tx-bubble.closing { display: none; }
+}
+
 /* 15b. PREFERENSI GERAK BERKURANG */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
