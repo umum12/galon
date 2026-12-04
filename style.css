@@ -967,19 +967,19 @@ body.theme-datang .nav-input.active .nav-ic { background: var(--md-success); }
   body.mt-printing .mt-xl .x-t { font-size: 14px; }
 }
 
-/* 15q. SOROTAN KUNING 4 DETIK + BUBBLE KOMIK PADA KARTU YANG BARU DISIMPAN ─── */
-@keyframes txHl {
-  0%, 20%, 40%, 60%, 80% { background-color: #FEF9C3; border-color: #FBBF24; transform: scale(1); box-shadow: 0 0 6px 1px rgba(251,191,36,.45); }
-  10%, 30%, 50%, 70%     { background-color: #FEF9C3; border-color: #F59E0B; transform: scale(1.015); box-shadow: 0 0 0 7px rgba(251,191,36,.18), 0 0 22px 5px rgba(251,191,36,.7); }
-  100%                   { background-color: #ffffff; border-color: #d3daf6; transform: scale(1); box-shadow: 0 2px 12px rgba(33,81,218,.08); }   /* kembali halus ke kondisi normal */
+/* 15q. SOROTAN KUNING 10 DETIK + BUBBLE KOMIK PADA KARTU YANG BARU DISIMPAN ─── */
+@keyframes txHl {   /* 10 detik: denyut berirama sama (0,8 dtk/siklus), lalu memudar halus ke normal */
+  0%,8%,16%,24%,32%,40%,48%,56%,64%,72%,80%,88% { background-color: #FEF9C3; border-color: #FBBF24; transform: scale(1); box-shadow: 0 0 6px 1px rgba(251,191,36,.45); }
+  4%,12%,20%,28%,36%,44%,52%,60%,68%,76%,84% { background-color: #FEF9C3; border-color: #F59E0B; transform: scale(1.015); box-shadow: 0 0 0 7px rgba(251,191,36,.18), 0 0 22px 5px rgba(251,191,36,.7); }
+  100% { background-color: #ffffff; border-color: #d3daf6; transform: scale(1); box-shadow: 0 2px 12px rgba(33,81,218,.08); }
 }
-.tx-item.tx-flash { animation: txHl 4s ease-in-out; }
+.tx-item.tx-flash { animation: txHl 10s ease-in-out; }
 .tx-hlwrap { position: relative; }
 .tx-bubble { position: absolute; z-index: 8; left: 6px; bottom: calc(100% + 16px); max-width: min(calc(100% - 12px), 340px);
   display: flex; align-items: flex-start; gap: 8px; padding: 9px 8px 9px 14px;
   background: #fff; color: #1b1b1f; border: 2.5px solid #1b1b1f; border-radius: 18px; box-shadow: 3px 3px 0 #1b1b1f;
   font-size: 13px; font-weight: 700; line-height: 1.35; transform-origin: 36px 100%;
-  animation: bubbleLife 5s ease-out forwards; }
+  animation: bubbleLife 10s ease-out forwards; }
 .tx-bubble::before, .tx-bubble::after { content: ''; position: absolute; width: 0; height: 0; border-style: solid; }
 .tx-bubble::before { left: 26px; bottom: -17px; border-width: 15px 11px 0 11px; border-color: #1b1b1f transparent transparent transparent; }   /* ekor (garis tepi) menunjuk ke kartu */
 .tx-bubble::after  { left: 29.5px; bottom: -11px; border-width: 11px 7.5px 0 7.5px; border-color: #fff transparent transparent transparent; }  /* isi ekor */
@@ -988,11 +988,11 @@ body.theme-datang .nav-input.active .nav-ic { background: var(--md-success); }
 .tx-bubble-x::after { content: ''; position: absolute; inset: -10px; }   /* area sentuh lebih luas */
 .tx-bubble-x .ms { font-size: 16px; }
 .tx-bubble.closing { animation: bubbleOut .22s ease forwards; animation-delay: 0s !important; pointer-events: none; }
-@keyframes bubbleLife {
+@keyframes bubbleLife {   /* 10 detik; masuk 0,3 dtk, keluar 0,4 dtk (sama seperti sebelumnya) */
   0%   { opacity: 0; transform: translateY(8px) scale(.85); }
-  6%   { opacity: 1; transform: translateY(0) scale(1.05); }
-  10%  { opacity: 1; transform: translateY(0) scale(1); }
-  92%  { opacity: 1; transform: translateY(0) scale(1); }
+  3%   { opacity: 1; transform: translateY(0) scale(1.05); }
+  5%   { opacity: 1; transform: translateY(0) scale(1); }
+  96%  { opacity: 1; transform: translateY(0) scale(1); }
   100% { opacity: 0; transform: translateY(-4px) scale(.96); }
 }
 @keyframes bubbleOut { to { opacity: 0; transform: translateY(4px) scale(.9); } }

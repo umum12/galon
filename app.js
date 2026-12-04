@@ -533,9 +533,9 @@ function buildTxItem(tx, colorClass, mine, bubble) {
   return div;
 }
 
-/* Bubble komik di atas kartu yang baru disimpan: muncul bersama sorotan, hilang sendiri setelah 5 detik atau lewat tombol X. */
+/* Bubble komik di atas kartu yang baru disimpan: muncul bersama sorotan, hilang sendiri setelah 10 detik atau lewat tombol X. */
 const BUBBLE_TEXT = 'Ketuk kartu untuk detail, edit & hapus data lama di Riwayat Lengkap';
-const BUBBLE_MS = 5000;
+const BUBBLE_MS = 10000;   /* bubble & sorotan kuning sama-sama 10 detik */
 function buildBubble() {
   const b = document.createElement('div');
   b.className = 'tx-bubble';
@@ -551,7 +551,7 @@ function buildBubble() {
 function startBubble(key) {
   if (!key) return;
   S.bubbleKey = key; S.bubbleAt = Date.now();
-  setTimeout(() => {   /* animasi CSS sudah memudar di detik ke-5; cukup bersihkan */
+  setTimeout(() => {   /* animasi CSS sudah memudar di akhir durasi; cukup bersihkan */
     if (S.bubbleKey !== key) return;
     S.bubbleKey = ''; document.querySelectorAll('.tx-bubble').forEach(b => b.remove());
   }, BUBBLE_MS);
@@ -1599,7 +1599,8 @@ function submitProgressSet(p) {
   SUB.pct = p;
   const bar = document.getElementById('submitProg'), tx = document.getElementById('submitPct');
   if (bar) bar.style.width = p + '%';
-  if (tx)  tx.textContent = (S.mode === 'AMBIL' ? 'Mengurangi stok' : 'Menambah stok') + '... ' + Math.round(p) + '%';
+  if (tx)  tx.textContent = (p >= 91.9 && p < 100) ? 'Mohon tunggu...'   /* tertahan di 92%: server masih bekerja */
+    : (S.mode === 'AMBIL' ? 'Mengurangi stok' : 'Menambah stok') + '... ' + Math.round(p) + '%';
 }
 function submitProgressStart() {
   clearInterval(SUB.timer); submitProgressSet(0);
@@ -1799,20 +1800,36 @@ function newestOwnTxKey(list, jenis) {   /* hanya milik user ini (kode sama), da
 }
 function flashTx(key) { S.flash = key || ''; S.flashAt = key ? Date.now() : 0; if (key) buzz(40); }
 /* Setelah transaksi tersimpan: gulir ke "Transaksi Hari Ini" (atau ke kartunya bila jatuh di grup lain); kartu baru berdenyut lewat .tx-flash. */
-function scrollToNewTx() {   /* gulir halus ke kartu milik user (di tengah layar agar bubble di atasnya terlihat) */
-  requestAnimationFrame(() => {
+/* Gulir ke kartu milik user (di tengah layar agar bubble di atasnya terlihat). Dicek ulang ±1 detik karena tata letak bisa bergeser
+   (keyboard menutup, tombol kembali normal, gambar dimuat) dan menggagalkan gulir halus; berhenti bila user menyentuh/menggulir sendiri. */
+let _scrollTok = 0;
+function scrollToNewTx() {
+  const tok = ++_scrollTok;
+  let stopped = false;
+  const stop = () => { stopped = true; }, evs = ['touchstart', 'wheel', 'keydown', 'mousedown'];
+  evs.forEach(t => window.addEventListener(t, stop, { passive: true }));
+  const inView = el => {
+    const r = el.getBoundingClientRect(), room = window.innerHeight - 70;
+    return r.top >= 60 && (r.bottom <= room || r.height > room - 120);
+  };
+  const go = smooth => {
+    if (stopped || tok !== _scrollTok) return;
     const target = E.txList.querySelector('.tx-flash') || E.txList.querySelector('.tx-group');
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  });
+    if (target && !inView(target)) target.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center' });
+  };
+  requestAnimationFrame(() => go(true));
+  setTimeout(() => go(true), 500);
+  setTimeout(() => go(false), 1100);
+  setTimeout(() => evs.forEach(t => window.removeEventListener(t, stop)), 1300);
 }
-function clearFlashLater() {   /* sorotan kuning berlangsung 4 detik (animasi CSS), lalu kelas dilepas */
+function clearFlashLater() {   /* sorotan kuning berlangsung 10 detik (animasi CSS), lalu kelas dilepas → kartu kembali normal */
   if (!S.flash) return;
   const key = S.flash;
   setTimeout(() => {
     if (S.flash !== key) return;
     S.flash = ''; S.flashAt = 0;
     document.querySelectorAll('.tx-flash').forEach(el => el.classList.remove('tx-flash'));
-  }, 4200);
+  }, 10200);
 }
 
 /* ── SAVE TX ─────────────────── */
