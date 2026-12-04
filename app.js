@@ -1827,6 +1827,7 @@ function loadDashboard(silent=false) {
 const AUTO_REFRESH_MIN_MS = 30 * 1000;   /* jeda minimal antar pembaruan otomatis */
 
 function renderSync() {
+  if (!E.scSyncDot || !E.scSyncLabel) return;   /* kapsul "Diperbarui" diganti kapsul JumlahGalon (hardcode) */
   const busy = S.syncing, err = !busy && S.syncError;
   E.scSyncDot.classList.toggle('sync-busy', busy);
   E.scSyncDot.classList.toggle('sync-err', err);
@@ -2106,7 +2107,7 @@ function bindEvents() {
   E.submitBtn.addEventListener('click', handleSubmitTap);
 
   /* Sinkron: ketuk label untuk memperbarui; otomatis saat aplikasi kembali tampil */
-  E.scSync.addEventListener('click', ()=>{ setActivity(); loadDashboard(false); });
+  if (E.scSync) E.scSync.addEventListener('click', ()=>{ setActivity(); loadDashboard(false); });
   document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='visible') maybeAutoRefresh(); });
   window.addEventListener('focus', maybeAutoRefresh);
 

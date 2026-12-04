@@ -1049,6 +1049,25 @@ body.theme-datang .nav-input.active .nav-ic { background: var(--md-success); }
 .tx-own-ck { color: #1d9bf0; font-size: 18px; margin-left: 4px; vertical-align: -3px; }
 .tx-item .tx-who .tx-nama.tx-nama-date { font-size: 14px; letter-spacing: 0; }
 
+/* 15t. KAPSUL JUMLAH GALON (JumlahGalon.html) — pengganti kapsul "Diperbarui · reload" ─── */
+.gl-cap { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 0 1 auto; padding: 7px 12px; border-radius: var(--r-lg); background: rgba(255,255,255,.92); border: 1px solid rgba(27,27,31,.08); box-shadow: var(--e1); color: #1b1b1f; }
+.gl-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.gl-row { display: flex; align-items: center; gap: 6px; line-height: 1.1; }
+.gl-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.gl-dot.ok  { background: var(--md-success); }
+.gl-dot.bad { background: var(--md-error); }
+.gl-lbl { font-size: 11px; font-weight: 700; letter-spacing: .01em; color: var(--md-on-surface-variant); }
+.gl-num { margin-left: auto; padding-left: 6px; font-family: var(--font-num); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gl-sep { width: 1px; align-self: stretch; background: rgba(27,27,31,.14); }
+.gl-total { display: flex; align-items: center; gap: 7px; }
+.gl-tl { display: flex; flex-direction: column; line-height: 1.15; }
+.gl-tl i { font-style: normal; font-size: 9px; font-weight: 700; letter-spacing: .12em; color: var(--md-on-surface-variant); }
+.gl-tn { font-family: var(--font-num); font-size: 28px; line-height: 1; font-weight: 700; color: var(--md-primary); font-variant-numeric: tabular-nums; }
+@media (max-width: 380px) {
+  .gl-cap { gap: 8px; padding: 6px 9px; }
+  .gl-lbl { font-size: 10px; } .gl-num { font-size: 15px; } .gl-tn { font-size: 23px; } .gl-tl i { font-size: 8px; }
+}
+
 /* 15b. PREFERENSI GERAK BERKURANG */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

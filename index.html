@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light">
   <title>Galon App</title>
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#2151da">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Galon App">
@@ -87,10 +87,21 @@
     <!-- KARTU STOK -->
     <section class="stock-card safe" id="stockCard">
       <div class="hero-top">
-        <button type="button" class="sc-sync" id="scSync" title="Ketuk untuk memperbarui data">
-          <span class="sc-online-dot" id="scSyncDot"></span>
-          <span class="sc-online-label" id="scSyncLabel">Memuat…</span>
-        </button>
+        <!-- ═══════════════════════════════════════════════════════════════
+  JumlahGalon.html — kapsul jumlah galon (HARDCODE) di kartu stok.
+  Cara ubah: cari angka di bawah (BAIK / RUSAK / TOTAL), ganti, simpan,
+  lalu deploy ulang aplikasi (dan jalankan runPublishToGithub() untuk GitHub Pages).
+  Tidak mengambil data dari Sheets / database / API. Total ditulis manual (= Baik + Rusak).
+  Dipanggil dari index.html lewat include('JumlahGalon') (scriptlet).
+═══════════════════════════════════════════════════════════════ -->
+<div class="gl-cap" role="group" aria-label="Jumlah galon">
+  <div class="gl-col">
+    <div class="gl-row"><span class="gl-dot ok" aria-hidden="true"></span><span class="gl-lbl">Baik</span><!-- BAIK --><b class="gl-num">60</b></div>
+    <div class="gl-row"><span class="gl-dot bad" aria-hidden="true"></span><span class="gl-lbl">Rusak</span><!-- RUSAK --><b class="gl-num">4</b></div>
+  </div>
+  <span class="gl-sep" aria-hidden="true"></span>
+  <div class="gl-total"><span class="gl-tl"><i>TOTAL</i><i>GALON</i></span><!-- TOTAL --><b class="gl-tn">64</b></div>
+</div>
         <div class="status-chip" id="stockStatusPill">
           <span class="ms ms-18 fill" aria-hidden="true" id="stockStatusIcon">verified_user</span>
           <span id="stockStatusText">AMAN</span>
