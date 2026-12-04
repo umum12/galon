@@ -971,7 +971,7 @@ body.theme-datang .nav-input.active .nav-ic { background: var(--md-success); }
 @keyframes txHl {   /* 10 detik: denyut berirama sama (0,8 dtk/siklus), lalu memudar halus ke normal */
   0%,8%,16%,24%,32%,40%,48%,56%,64%,72%,80%,88% { background-color: #FEF9C3; border-color: #FBBF24; transform: scale(1); box-shadow: 0 0 6px 1px rgba(251,191,36,.45); }
   4%,12%,20%,28%,36%,44%,52%,60%,68%,76%,84% { background-color: #FEF9C3; border-color: #F59E0B; transform: scale(1.015); box-shadow: 0 0 0 7px rgba(251,191,36,.18), 0 0 22px 5px rgba(251,191,36,.7); }
-  100% { background-color: #ffffff; border-color: #d3daf6; transform: scale(1); box-shadow: 0 2px 12px rgba(33,81,218,.08); }
+  100% { background-color: #ffffff; border-color: var(--n-bd, #d3daf6); transform: scale(1); box-shadow: var(--n-sh, 0 2px 12px rgba(33,81,218,.08)); }
 }
 .tx-item.tx-flash { animation: txHl 10s ease-in-out; }
 .tx-hlwrap { position: relative; }
@@ -1001,6 +1001,53 @@ body.theme-datang .nav-input.active .nav-ic { background: var(--md-success); }
   .tx-bubble { animation: none !important; opacity: 1; }
   .tx-bubble.closing { display: none; }
 }
+
+/* 15r. KARTU: strip kuning di dasar, waktu 2 baris, overlay proses; MODAL KELOLA MODERN ─── */
+.tx-item { position: relative; }
+.tx-d-top .tx-pills { flex-wrap: wrap; }
+.tx-times { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--md-surface-container-high); font-size: 12px; font-weight: 500; color: #6a6b75; }
+.tx-trow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tx-trow .ms { color: var(--md-primary); font-size: 18px; }
+.tx-trow b { font-weight: 700; color: var(--md-on-surface); }
+.tx-trow.edit, .tx-trow.edit .ms { color: #3730a3; }
+.tx-trow.edit b { color: #312e81; }
+.tx-d-hint { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; background: #FCD34D; border-top: 1px solid #FBBF24; color: #111; font-size: 11px; font-weight: 700; text-align: center; }
+.tx-d-hint .ms { font-size: 16px; }
+/* kartu sedang diproses (edit/hapus) */
+@keyframes txBusy {
+  0%, 100% { background-color: #fffde7; border-color: #EAB308; box-shadow: 0 0 0 4px rgba(234,179,8,.4); }
+  50%      { background-color: #FEF9C3; border-color: #FACC15; box-shadow: 0 0 0 8px rgba(250,204,21,.7); }
+}
+.tx-item.tx-busy { animation: txBusy 1.2s ease-in-out infinite; z-index: 3; }
+.tx-overlay { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 14px; text-align: center;
+  background: rgba(254,243,199,.95); color: #451a03; font-size: 14px; font-weight: 700; letter-spacing: .01em; animation: ovIn .2s ease both; }
+.tx-overlay .ms { font-size: 28px; color: #92400e; animation: ovBounce .9s ease-in-out infinite; }
+.tx-overlay.delete .ms { color: #be123c; }
+@keyframes ovIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ovBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+/* kartu menyusut keluar setelah dihapus */
+.tx-item.tx-leaving { animation: txLeave .4s ease-in-out forwards; }
+@keyframes txLeave {
+  from { opacity: 1; transform: scale(1); max-height: var(--h, 200px); }
+  to   { opacity: 0; transform: scale(.85); max-height: 0; margin-top: -5px; margin-bottom: -5px; border-width: 0; }
+}
+/* modal Kelola Transaksi / Edit Transaksi */
+.mg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--md-outline-variant); }
+.mg-head .sheet-title { font-weight: 700; font-size: 22px; }
+.mg-x { appearance: none; border: none; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; background: var(--md-surface-container-high); color: var(--md-on-surface-variant); display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+.mg-x:active { filter: brightness(.92); }
+.mg-x .ms { font-size: 22px; }
+.mg-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 4px; }
+#deleteModal .mg-actions .btn { min-height: 54px; padding: 0 10px; border-radius: 18px; font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: var(--e2); }
+#deleteModal .delete-card { border-radius: 20px; box-shadow: var(--e1); }
+#deleteModal .delete-nama { font-size: 20px; font-weight: 700; }
+#deleteModal .delete-stock { border-radius: 14px; }
+
+/* 15s. PENANDA KARTU MILIK AKUN YANG LOGIN (Input & Riwayat Lengkap): centang biru + nama merah/hijau; tanggal Riwayat Saya ─── */
+.tx-item .tx-nama.own-red   { color: var(--md-error); }
+.tx-item .tx-nama.own-green { color: var(--md-success); }
+.tx-own-ck { color: #1d9bf0; font-size: 18px; margin-left: 4px; vertical-align: -3px; }
+.tx-item .tx-who .tx-nama.tx-nama-date { font-size: 14px; letter-spacing: 0; }
 
 /* 15b. PREFERENSI GERAK BERKURANG */
 @media (prefers-reduced-motion: reduce) {

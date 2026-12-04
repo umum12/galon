@@ -113,7 +113,7 @@ const E = {
   editModal: $('editModal'), editNama: $('editNama'), editMeta: $('editMeta'),
   editQtyInput: $('editQtyInput'), editMinusBtn: $('editMinusBtn'), editPlusBtn: $('editPlusBtn'),
   editNoteInput: $('editNoteInput'), editDateInput: $('editDateInput'), editTimeInput: $('editTimeInput'),
-  editStockPreview: $('editStockPreview'), saveEditBtn: $('saveEditBtn'), cancelEditBtn: $('cancelEditBtn'),
+  editCloseBtn: $('editCloseBtn'), editStockPreview: $('editStockPreview'), saveEditBtn: $('saveEditBtn'), cancelEditBtn: $('cancelEditBtn'),
   monthlyModal: $('monthlyModal'),
   mtPickerScreen: $('mtPickerScreen'), mtPickerCloseBtn: $('mtPickerCloseBtn'),
   mtMonthSel: $('mtMonthSel'), mtYearSel: $('mtYearSel'), mtRenderBtn: $('mtRenderBtn'),
@@ -445,6 +445,12 @@ function renderStock(animate=false) {
    Lencana: JENIS · BARU (hari ini) · SUSULAN (waktu kejadian ≠ waktu input) · EDIT (pernah diedit). */
 const TX_LABEL = { AMBIL: ['Ambil', 'output'], DATANG: ['Datang', 'add_circle'], KOREKSI: ['Koreksi', 'tune'] };
 const MODE_ICON = { AMBIL: 'output', DATANG: 'add_circle' };   /* Ambil = galon keluar · Datang = galon ditambah */
+function formatWaktuFull(ts) {  /* 'yyyy-MM-dd HH:mm:ss' → 'Jumat, 4 Des 2026 • 13:06' */
+  const m = String(ts||'').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  if (!m) return '—';
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  return `${HARI_ID[new Date(y, mo-1, d).getDay()]}, ${d} ${BULAN_SHORT_ID[mo]} ${y} • ${m[4]}:${m[5]}`;
+}
 function txPill(cls, icon, label) { return `<span class="tx-pill ${cls}">${ic(icon, 'ms-16')}${label}</span>`; }
 /* Foto transaksi: 1–2 tautan (klien lama/cache lama hanya punya photoUrl). Hanya http(s) — tolak javascript:/data:. */
 function txPhotos(tx) {
@@ -458,6 +464,12 @@ function driveThumb(url, w) {
 }
 const TXOPEN = new Set();   /* kartu yang sedang terbuka (bertahan saat daftar digambar ulang) */
 function txKey(tx) { return tx.id || `${tx.timestamp}|${tx.kode}`; }
+function dayLabelUpper(raw) {   /* 'yyyy-MM-dd' → 'KAMIS, 03 DES' (hari lengkap + bulan singkat, kapital) */
+  const m = String(raw||'').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!m) return '—';
+  const mo = Number(m[2]), d = Number(m[3]);
+  return `${HARI_ID[new Date(Number(m[1]), mo-1, d).getDay()]}, ${pad2(d)} ${BULAN_SHORT_ID[mo]}`.toUpperCase();
+}
 function shortDay(raw) {   /* 'yyyy-MM-dd' → 'Sen, 05 Okt' */
   const m = String(raw||'').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (!m) return '—';
@@ -482,34 +494,45 @@ function buildTxItem(tx, colorClass, mine, bubble) {
   const extra = (tx.isNew    ? txPill('baru',    'auto_awesome',       'Baru')    : '') +
                 (tx.susulan  ? txPill('susulan', 'history_toggle_off', 'Susulan') : '') +
                 (tx.editedAt ? txPill('edit',    'edit',               'Edit')    : '');
-  const manageBtn = canManageTx(tx) ? `<button type="button" class="tx-manage">${ic('tune','ms-18')}<span>Kelola Transaksi</span></button>` : '';
-  const topHtml = (extra || manageBtn) ? `<div class="tx-d-top"><span class="tx-pills">${extra}</span>${manageBtn}</div>` : '';
+  const topHtml = extra ? `<div class="tx-d-top"><span class="tx-pills">${extra}</span></div>` : '';
+  /* Pengganti tombol Kelola: strip kuning kecil di dasar kartu (hanya bila kartu boleh dikelola) */
+  const hintHtml = canManageTx(tx) ? `<div class="tx-d-hint">${ic('touch_app','ms-16')}<span>tekan dan tahan untuk hapus / edit transaksi</span></div>` : '';
   const noteHtml = tx.note ? `<div class="tx-note-box">${ic('chat','ms-20')}<span class="tx-note-text">${esc(tx.note)}</span></div>` : '';
   const photoHtml = photos.length ? '<div class="tx-d-photos"><div class="tx-d-label">Foto Invoice</div><div class="tx-thumbs">' + photos.map((u, i) => {
     const th = driveThumb(u, 240), lbl = 'Perbesar foto invoice' + (photos.length > 1 ? ' ' + (i + 1) : '');
     return `<button type="button" class="tx-thumb" data-url="${esc(u)}" aria-label="${lbl}">${th ? `<img data-src="${esc(th)}" alt="" decoding="async">` : ic('photo_camera','ms-20')}</button>`;
   }).join('') + '</div></div>' : '';
-  const stamp = `dicatat ${esc(formatDicatat(tx.timestamp))}` + (tx.editedAt ? ` · diedit ${esc(formatDicatat(tx.editedAt))}` : '');
+  /* Waktu dicatat & diedit: dua baris terpisah, masing-masing berikon */
+  const timesHtml = '<div class="tx-times">' +
+    `<div class="tx-trow">${ic('check_circle','ms-18')}<span><b>dicatat :</b> ${esc(formatWaktuFull(tx.timestamp))}</span></div>` +
+    (tx.editedAt ? `<div class="tx-trow edit">${ic('edit_note','ms-18')}<span><b>diedit :</b> ${esc(formatWaktuFull(tx.editedAt))}</span></div>` : '') + '</div>';
 
   const flags = (tx.note ? ic('chat','ms-16') : '') + (photos.length ? ic('photo_camera','ms-16') : '') +
                 (tx.susulan ? ic('history_toggle_off','ms-16') : '') + (tx.editedAt ? ic('edit','ms-16') : '');
   /* Mode "Riwayat Saya": nama selalu milik sendiri, jadi yang tampil hari + tanggal. */
-  const nameHtml = mine ? esc(shortDay(tx.date)) : esc(tx.nama||tx.kode);
+  const nameHtml = mine ? esc(dayLabelUpper(tx.date)) : esc(tx.nama||tx.kode);
 
   const div = document.createElement('div');
   const flashCls = (S.flash && S.flash === `${tx.timestamp}|${tx.kode}`) ? ' tx-flash' : '';
+  /* Kartu milik akun yang sedang login (Input & Riwayat Lengkap): centang biru + nama merah (stok berkurang) / hijau (stok bertambah).
+   Akun lain dan Riwayat Saya (mine) tetap tampilan normal. */
+  const isOwn = !mine && S.user && String(tx.kode||'').toUpperCase() === String(S.user.kode||'').toUpperCase();
+  const ownCls = !isOwn ? '' : (isAmbil || (isKoreksi && tx.qty < 0)) ? ' own-red' : (tx.jenis==='DATANG' || (isKoreksi && tx.qty > 0)) ? ' own-green' : '';
+  const nameCls = 'tx-nama' + (mine ? ' tx-nama-date' : '') + ownCls;
+  const ownCk = isOwn ? '<span class="ms fill tx-own-ck" role="img" aria-label="Transaksi Anda">verified</span>' : '';
   div.className = `tx-item ${colorClass} t-${pillClass}${open ? ' open' : ''}${flashCls}`;
+  div.dataset.key = key;   /* untuk menemukan kartu saat edit/hapus diproses */
   if (flashCls && S.flashAt) div.style.animationDelay = '-' + Math.max(0, Date.now() - S.flashAt) + 'ms';   /* digambar ulang di tengah sorotan: lanjutkan, jangan ulang dari awal */
   div.innerHTML = `
     <div class="tx-head" role="button" tabindex="0" aria-expanded="${open}">
-      <div class="tx-who"><span class="tx-nama">${nameHtml}</span><span class="tx-meta"><span class="tx-time">${esc(hhmm)}</span>${flags ? `<span class="tx-flags" aria-hidden="true">${flags}</span>` : ''}</span></div>
+      <div class="tx-who"><span class="${nameCls}">${nameHtml}${ownCk}</span><span class="tx-meta"><span class="tx-time">${esc(hhmm)}</span>${flags ? `<span class="tx-flags" aria-hidden="true">${flags}</span>` : ''}</span></div>
       <div class="tx-right">${txPill(pillClass, lab[1], esc(lab[0]))}<span class="tx-qty ${qtyClass}">${sign}${Math.abs(tx.qty)}</span><span class="tx-chev" aria-hidden="true">${ic('expand_more')}</span></div>
     </div>
-    <div class="tx-detail"><div class="tx-detail-in"><div class="tx-dbody">${topHtml}${noteHtml}${photoHtml}<div class="tx-d-foot">${ic('schedule','ms-16')}<span>${stamp}</span></div></div></div></div>`;
+    <div class="tx-detail"><div class="tx-detail-in"><div class="tx-dbody">${topHtml}${noteHtml}${photoHtml}${timesHtml}</div>${hintHtml}</div></div>`;
 
   const head = div.querySelector('.tx-head');
   const toggle = () => {
-    if (head._lp && Date.now() - head._lp < 900) return;   /* tekan-tahan baru saja membuka menu kelola */
+    if (div._lp && Date.now() - div._lp < 900) return;   /* tekan-tahan baru saja membuka menu kelola */
     const on = div.classList.toggle('open');
     head.setAttribute('aria-expanded', on ? 'true' : 'false');
     if (on) { TXOPEN.add(key); loadTxImgs(div); } else TXOPEN.delete(key);
@@ -519,10 +542,8 @@ function buildTxItem(tx, colorClass, mine, bubble) {
   head.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
   if (open) loadTxImgs(div);
   div.querySelectorAll('.tx-thumb img').forEach(img => img.addEventListener('error', () => { img.parentNode.innerHTML = ic('photo_camera','ms-20'); }, { once: true }));   /* thumbnail gagal dimuat (mis. berkas tidak dibagikan) → ikon */
-  div.querySelectorAll('.tx-thumb').forEach(b => b.addEventListener('click', () => { setActivity(); openLightbox(b.dataset.url); }));
-  const mg = div.querySelector('.tx-manage');
-  if (mg) mg.addEventListener('click', () => { setActivity(); handleLongPress(tx); });
-  setupLongPress(head, tx);   /* tekan-tahan pada kepala kartu = menu kelola (jalan pintas) */
+  div.querySelectorAll('.tx-thumb').forEach(b => b.addEventListener('click', () => { if (div._lp && Date.now() - div._lp < 900) return; setActivity(); openLightbox(b.dataset.url); }));
+  setupLongPress(div, tx);   /* tekan-tahan di mana saja pada kartu = menu Kelola Transaksi */
   if (bubble) {   /* kartu yang baru disimpan: bubble komik di atasnya */
     const wrap = document.createElement('div');
     wrap.className = 'tx-hlwrap';
@@ -657,23 +678,50 @@ function openDeleteModal(tx) {
   E.deleteModal.classList.remove('hidden');
 }
 function closeDeleteModal() { E.deleteModal.classList.add('hidden'); S.pendingDelete=null; }
+/* Kartu yang sedang dikelola: denyut kuning + overlay status di dalam kartu (semua salinan kartu, mis. di Input dan Riwayat). */
+function txCards(tx) { const k = txKey(tx); return Array.from(document.querySelectorAll('.tx-item')).filter(el => el.dataset.key === k); }
+function setCardBusy(tx, kind) {   /* kind: 'edit' | 'delete' */
+  const cards = txCards(tx), del = kind === 'delete';
+  cards.forEach(el => {
+    el.classList.add('tx-busy');
+    Array.from(el.children).filter(c => c.classList.contains('tx-overlay')).forEach(c => c.remove());
+    const ov = document.createElement('div');
+    ov.className = 'tx-overlay ' + kind; ov.setAttribute('role', 'status');
+    ov.innerHTML = ic(del ? 'delete' : 'edit', 'ms-28') + `<span class="tx-ov-text">${del ? 'Sedang menghapus transaksi...' : 'Sedang mengedit transaksi...'}</span>`;
+    el.appendChild(ov);
+  });
+  const root = isHistoryOpen() ? E.historyList : E.txList;
+  const vis = cards.find(el => root.contains(el)) || cards[0];
+  if (vis) vis.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function clearCardBusy(tx) {
+  txCards(tx).forEach(el => {
+    el.classList.remove('tx-busy');
+    Array.from(el.children).filter(c => c.classList.contains('tx-overlay')).forEach(c => c.remove());
+  });
+}
+function leaveCards(tx, done) {   /* kartu menyusut keluar, lalu daftar digambar ulang */
+  const cards = txCards(tx);
+  if (!cards.length) { done(); return; }
+  cards.forEach(el => { el.style.setProperty('--h', el.offsetHeight + 'px'); el.classList.remove('tx-busy'); el.classList.add('tx-leaving'); });
+  setTimeout(done, 420);
+}
+
 function doDeleteTransaction() {
   if (!S.pendingDelete) return;
   const tx = S.pendingDelete;
-  E.confirmDeleteBtn.disabled=true; E.confirmDeleteBtn.innerHTML = loadingBar() + 'Menghapus…';
+  closeDeleteModal();            /* modal langsung tertutup */
+  setCardBusy(tx, 'delete');     /* kartu berdenyut kuning + "Sedang menghapus transaksi..." */
   google.script.run
     .withSuccessHandler(res => {
-      E.confirmDeleteBtn.disabled=false; E.confirmDeleteBtn.innerHTML=ic('delete','ms-20')+'Hapus Transaksi';
-      closeDeleteModal();
-      if (res && res.message==='SESSION_EXPIRED') { onSessionExpired(); return; }
-      if (!res||!res.ok) { toast((res&&res.message)||'Gagal menghapus.','err'); return; }
-      applyData(res); toast(res.message||'Transaksi dihapus.','ok'); setActivity();
-      if (isHistoryOpen()) fetchFullHistory(true);
+      if (res && res.message==='SESSION_EXPIRED') { clearCardBusy(tx); onSessionExpired(); return; }
+      if (!res||!res.ok) { clearCardBusy(tx); toast((res&&res.message)||'Gagal menghapus.','err'); return; }
+      leaveCards(tx, () => {
+        applyData(res); toast(res.message||'Transaksi dihapus.','ok'); setActivity();
+        if (isHistoryOpen()) fetchFullHistory(true);
+      });
     })
-    .withFailureHandler(err => {
-      E.confirmDeleteBtn.disabled=false; E.confirmDeleteBtn.innerHTML=ic('delete','ms-20')+'Hapus Transaksi';
-      closeDeleteModal(); toast((err&&err.message)||'Gagal menghapus.','err');
-    })
+    .withFailureHandler(err => { clearCardBusy(tx); toast((err&&err.message)||'Gagal menghapus.','err'); })
     .deleteTransaction(S.token, tx.timestamp, tx.kode, tx.id || '');
 }
 
@@ -735,19 +783,24 @@ function doEditTransaction() {
   if (whenChanged) { const err = checkWhenRange(date, time); if (err) { toast(err,'err'); return; } }
   if (qty === tx.qty && note === (tx.note||'') && !whenChanged) { toast('Tidak ada perubahan.'); return; }
 
-  E.saveEditBtn.disabled = true; E.saveEditBtn.innerHTML = loadingBar() + 'Menyimpan…';
-  const reset = () => { E.saveEditBtn.disabled = false; E.saveEditBtn.textContent = 'Simpan Perubahan'; };
+  closeEditModal();              /* modal langsung tertutup */
+  setCardBusy(tx, 'edit');       /* kartu berdenyut kuning + "Sedang mengedit transaksi..." */
+  const reopen = () => {         /* gagal: buka lagi dengan isian yang sama agar tidak perlu mengetik ulang */
+    openEditModal(tx);
+    E.editQtyInput.value = qty; E.editNoteInput.value = note; E.editDateInput.value = date; E.editTimeInput.value = time;
+    updateEditPreview();
+  };
   google.script.run
     .withSuccessHandler(res => {
-      reset();
+      clearCardBusy(tx);
       if (!res || !res.ok) {
         if (res && res.message==='SESSION_EXPIRED') { onSessionExpired(); return; }
-        toast((res&&res.message)||'Gagal menyimpan.','err'); return;
+        toast((res&&res.message)||'Gagal menyimpan.','err'); reopen(); return;
       }
-      flashTx(`${tx.timestamp}|${tx.kode}`); closeEditModal(); applyData(res); clearFlashLater(); toast(res.message||'Transaksi diperbarui.','ok'); setActivity();
+      flashTx(`${tx.timestamp}|${tx.kode}`); applyData(res); clearFlashLater(); toast(res.message||'Transaksi diperbarui.','ok'); setActivity();
       if (isHistoryOpen()) fetchFullHistory(true);
     })
-    .withFailureHandler(err => { reset(); toast((err&&err.message)||'Gagal menyimpan.','err'); })
+    .withFailureHandler(err => { clearCardBusy(tx); toast((err&&err.message)||'Gagal menyimpan.','err'); reopen(); })
     .editTransaction({ token:S.token, id:tx.id || '', timestamp:tx.timestamp, kode:tx.kode, qty, note, txDate:date, txTime:time });
 }
 
@@ -2106,6 +2159,7 @@ function bindEvents() {
   E.editQtyInput.addEventListener('input', updateEditPreview);
   E.saveEditBtn.addEventListener('click',  doEditTransaction);
   E.cancelEditBtn.addEventListener('click', closeEditModal);
+  E.editCloseBtn.addEventListener('click', closeEditModal);
   E.editModal.addEventListener('click', ev=>{ if(ev.target===E.editModal) closeEditModal(); });
 
   /* Pengumuman (admin) */
