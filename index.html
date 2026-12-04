@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Rajdhani:wght@600;700&amp;display=swap">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&amp;icon_names=add,add_circle,admin_panel_settings,arrow_downward,arrow_upward,auto_awesome,block,bolt,build,calendar_today,campaign,chat,check_circle,chevron_left,chevron_right,close,crisis_alert,delete,edit,edit_note,error,event_available,expand_more,history,history_toggle_off,hourglass_bottom,image,info,insights,inventory_2,key,lock,login,logout,more_horiz,output,person,photo_camera,picture_as_pdf,receipt_long,refresh,remove,remove_circle,restart_alt,schedule,send,settings,speed,table_view,touch_app,trending_down,trending_flat,trending_up,tune,verified,verified_user,volume_off,volume_up,warning,zoom_in,zoom_out&amp;display=block">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&amp;icon_names=add,add_circle,admin_panel_settings,arrow_downward,arrow_upward,auto_awesome,block,bolt,build,calendar_today,campaign,chat,check_circle,chevron_left,chevron_right,close,crisis_alert,delete,edit,edit_note,error,event_available,expand_more,fit_screen,history,history_toggle_off,hourglass_bottom,image,info,insights,inventory_2,key,lock,login,logout,more_horiz,output,person,photo_camera,picture_as_pdf,receipt_long,refresh,remove,remove_circle,restart_alt,schedule,send,settings,speed,table_view,touch_app,trending_down,trending_flat,trending_up,tune,verified,verified_user,volume_off,volume_up,warning,zoom_in,zoom_out&amp;display=block">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -412,6 +412,12 @@
       <div class="mt-print-title" id="mtPrintTitle"></div>
       <div class="mt-meta hidden" id="mtMeta"></div>
       <div class="mt-info hidden" id="mtInfo"></div>
+      <div class="mt-zoom hidden" id="mtZoom" role="group" aria-label="Ukuran tabel">
+        <button type="button" id="mtZoomOut" aria-label="Perkecil tabel"><span class="ms" aria-hidden="true">zoom_out</span></button>
+        <button type="button" id="mtZoomVal" class="mt-zoom-val" aria-label="Kembali ke ukuran asli">100%</button>
+        <button type="button" id="mtZoomIn" aria-label="Perbesar tabel"><span class="ms" aria-hidden="true">zoom_in</span></button>
+        <button type="button" id="mtZoomFit" class="mt-zoom-fit" aria-label="Pas lebar layar"><span class="ms" aria-hidden="true">fit_screen</span>Pas layar</button>
+      </div>
       <div class="mt-loading" id="mtLoading">
         <div class="ld" aria-hidden="true">
           <svg class="ld-jug" viewBox="150 100 240 330">

@@ -67,6 +67,8 @@ function restoreDraft() {
 
 /* Monthly table state */
 const MT = { year: 0, month: 0, loading: false, seq: 0, tab: 'table', stats: null, error: '' };
+const MT_ZMIN = 0.4, MT_ZMAX = 2, MT_ZKEY = 'galon_mtzoom';
+MT.zoom = (function () { try { const v = parseFloat(localStorage.getItem(MT_ZKEY)); return (v >= MT_ZMIN && v <= MT_ZMAX) ? v : 1; } catch (_) { return 1; } })();   /* ukuran tabel terakhir dipakai */
 
 /* ── DOM REFS ────────────────── */
 const $ = id => document.getElementById(id);
@@ -123,6 +125,7 @@ const E = {
   mtLoading: $('mtLoading'), mtWrap: $('mtWrap'), mtKoreksiNotes: $('mtKoreksiNotes'),
   mtMeta: $('mtMeta'), mtPickerHeading: $('mtPickerHeading'), mtRenderLabel: $('mtRenderLabel'), mtRenderIc: $('mtRenderIc'), mtStats: $('mtStats'),
   mtExportPdfBtn: $('mtExportPdfBtn'), mtExportExcelBtn: $('mtExportExcelBtn'),
+  mtZoom: $('mtZoom'), mtZoomOut: $('mtZoomOut'), mtZoomIn: $('mtZoomIn'), mtZoomVal: $('mtZoomVal'), mtZoomFit: $('mtZoomFit'),
   mtPrintTitle: $('mtPrintTitle'),
   confirmModal: $('confirmModal'), confirmTitle: $('confirmTitle'), confirmMessage: $('confirmMessage'),
   confirmYesBtn: $('confirmYesBtn'), confirmNoBtn: $('confirmNoBtn'),
@@ -946,6 +949,7 @@ function renderMonthlyTable(data) {
 
   E.mtWrap.innerHTML = h;
   E.mtWrap.classList.remove('hidden');
+  setMtZoom(MT.zoom);   /* terapkan ukuran tabel yang dipilih */
 
   /* Scroll ke atas */
   E.mtWrap.scrollTop = 0;
@@ -953,6 +957,50 @@ function renderMonthlyTable(data) {
 
   /* Catatan Koreksi Stok (stock opname) — terbaru di atas */
   renderKoreksiNotes(koreksiList || []);
+}
+
+/* ── UKURAN TABEL: perkecil / perbesar / pas layar (tombol, cubit dua jari, Ctrl+roda). Memakai CSS zoom, jadi kepala,
+   kolom TGL, dan baris TOTAL yang menempel tetap sejajar. Pilihan ukuran diingat di perangkat. ── */
+function mtTableEl() { return E.mtWrap.querySelector('.mt-xl'); }
+function setMtZoom(z) {
+  z = Math.max(MT_ZMIN, Math.min(MT_ZMAX, Math.round(z * 100) / 100));
+  MT.zoom = z;
+  const t = mtTableEl(); if (t) t.style.zoom = z;
+  E.mtZoomVal.textContent = Math.round(z * 100) + '%';
+  E.mtZoomOut.disabled = z <= MT_ZMIN; E.mtZoomIn.disabled = z >= MT_ZMAX;
+  try { localStorage.setItem(MT_ZKEY, String(z)); } catch (_) {}
+}
+function setMtZoomKeep(z) {   /* ubah ukuran dengan menjaga bagian tengah tampilan tetap di tempat */
+  const w = E.mtWrap;
+  if (!w.scrollWidth || !w.scrollHeight) { setMtZoom(z); return; }
+  const cx = (w.scrollLeft + w.clientWidth / 2) / w.scrollWidth, cy = (w.scrollTop + w.clientHeight / 2) / w.scrollHeight;
+  setMtZoom(z);
+  w.scrollLeft = cx * w.scrollWidth - w.clientWidth / 2;
+  w.scrollTop  = cy * w.scrollHeight - w.clientHeight / 2;
+}
+function mtStepZoom(f) { setActivity(); setMtZoomKeep(MT.zoom * f); }
+function mtFitZoom() {   /* seluruh lebar tabel muat di layar tanpa geser samping */
+  setActivity();
+  const t = mtTableEl(); if (!t) return;
+  const prevZoom = t.style.zoom, prevMin = t.style.minWidth;
+  t.style.zoom = 1; t.style.minWidth = '0';
+  const natural = t.offsetWidth, avail = E.mtWrap.clientWidth;
+  t.style.minWidth = prevMin; t.style.zoom = prevZoom;
+  if (!natural || !avail) return;
+  setMtZoom(Math.min(1, Math.floor(avail / natural * 100) / 100));
+  E.mtWrap.scrollLeft = 0;
+}
+function bindTableZoom() {
+  E.mtZoomOut.addEventListener('click', () => mtStepZoom(1 / 1.15));
+  E.mtZoomIn.addEventListener('click',  () => mtStepZoom(1.15));
+  E.mtZoomVal.addEventListener('click', () => { setActivity(); setMtZoomKeep(1); });
+  E.mtZoomFit.addEventListener('click', mtFitZoom);
+  const dist = ev => Math.hypot(ev.touches[0].clientX - ev.touches[1].clientX, ev.touches[0].clientY - ev.touches[1].clientY);
+  let pz = null;
+  E.mtWrap.addEventListener('touchstart', ev => { if (ev.touches.length === 2) pz = { d: dist(ev), z: MT.zoom }; }, { passive: true });
+  E.mtWrap.addEventListener('touchmove',  ev => { if (pz && ev.touches.length === 2 && pz.d) setMtZoomKeep(pz.z * dist(ev) / pz.d); }, { passive: true });
+  E.mtWrap.addEventListener('touchend',   ev => { if (ev.touches.length < 2) pz = null; }, { passive: true });
+  E.mtWrap.addEventListener('wheel', ev => { if (!ev.ctrlKey) return; ev.preventDefault(); setMtZoomKeep(MT.zoom * (ev.deltaY < 0 ? 1.1 : 1 / 1.1)); }, { passive: false });
 }
 
 function renderKoreksiNotes(koreksiList) {
@@ -1033,7 +1081,7 @@ function loadReport() {
 function applyView() {
   const table = MT.tab !== 'stats', has = !!MT.stats && monthMatches(MT.stats.data) && !MT.loading;
   if (MT.error && !MT.stats && !MT.loading) {   /* gagal / server lama: tampilkan alasannya di area laporan, bukan layar kosong */
-    E.mtLoading.classList.add('hidden'); E.mtMeta.classList.add('hidden'); E.mtInfo.classList.add('hidden'); E.mtKoreksiNotes.classList.add('hidden');
+    E.mtLoading.classList.add('hidden'); E.mtMeta.classList.add('hidden'); E.mtInfo.classList.add('hidden'); E.mtZoom.classList.add('hidden'); E.mtKoreksiNotes.classList.add('hidden');
     const box = table ? E.mtWrap : E.mtStats, other = table ? E.mtStats : E.mtWrap;
     other.classList.add('hidden'); box.classList.remove('hidden');
     box.innerHTML = `<div class="st-empty err" role="alert">${esc(MT.error)}</div>`;
@@ -1043,6 +1091,7 @@ function applyView() {
   E.mtMeta.classList.toggle('hidden', !has);
   E.mtWrap.classList.toggle('hidden', !(has && table));
   E.mtInfo.classList.toggle('hidden', !(has && table));
+  E.mtZoom.classList.toggle('hidden', !(has && table));
   E.mtStats.classList.toggle('hidden', !(has && !table));
   if (!has || !table) E.mtKoreksiNotes.classList.add('hidden');
   if (!has) return;
@@ -2136,6 +2185,7 @@ function bindEvents() {
   E.mtCloseBtn.addEventListener('click', closeMonthlyTable);
   E.mtExportPdfBtn.addEventListener('click', exportMonthlyPdf);
   E.mtExportExcelBtn.addEventListener('click', exportMonthlyCsv);
+  bindTableZoom();
   E.monthlyModal.addEventListener('click', ev=>{ if(ev.target===E.monthlyModal) closeMonthlyTable(); });
   E.mtPrevBtn.addEventListener('click', ()=> stepReportMonth(-1));
   E.mtNextBtn.addEventListener('click', ()=> stepReportMonth(1));
