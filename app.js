@@ -412,7 +412,7 @@ function renderStock(animate=false) {
     E.scNama.textContent = S.user.nama; E.scRole.textContent = label;
     E.menuNama.textContent = S.user.nama; E.menuRole.textContent = label;
     const isDemo = role === 'demo', isAdmin = role === 'admin';
-    E.adminBtn.classList.toggle('hidden', !isAdmin && !isDemo);
+    E.adminBtn.classList.remove('hidden');   /* Panel Admin terbuka untuk semua role; fitur khusus admin dikunci di dalamnya */
     E.demoNotice.classList.toggle('hidden', !isDemo);
     E.navSaya.classList.toggle('hidden', isDemo);   /* demo tidak punya transaksi */
     if (isDemo) {
@@ -1108,7 +1108,7 @@ function switchReportView(view) {
 
 /* Label sumber data + (admin) tombol perbarui — sama untuk Tabel dan Statistik. */
 function renderMeta() {
-  const meta = (MT.stats && MT.stats.meta) || {}, isAdmin = !!(S.user && S.user.role === 'admin');
+  const meta = (MT.stats && MT.stats.meta) || {}, isAdmin = canRefreshStats();
   E.mtMeta.innerHTML = `<div class="st-meta"><span>Data hingga akhir <b>${esc(meta.through ? formatTanggalPendek(meta.through) : '—')}</b> · diperbarui ${esc(formatDicatat(meta.builtAt) || '—')}</span>` +
     (isAdmin ? `<button type="button" class="st-refresh" id="stRefreshBtn">${ic('refresh','ms-18')}Perbarui</button>` : '') + '</div>';
   const rb = E.mtMeta.querySelector('#stRefreshBtn'); if (rb) rb.addEventListener('click', () => doRefreshStats(rb));
@@ -1116,7 +1116,7 @@ function renderMeta() {
 
 /* Admin: paksa pembaruan snapshot sekarang (transaksi/koreksi hari ini baru masuk setelah pembaruan). */
 function doRefreshStats(btn) {
-  if (S.user && S.user.role !== 'admin') return;
+  if (!canRefreshStats()) return;
   const seq = ++MT.seq;
   btn.disabled = true; btn.innerHTML = loadingBar() + 'Memperbarui…';
   google.script.run
@@ -1654,6 +1654,8 @@ async function exportInvoicePdf() {
 /* ███ 5. AKSI: submit, login, dashboard, simpan, admin, sinkron ███ */
 /* ── SUBMIT STATE MACHINE ────── */
 function isDemo() { return S.user && S.user.role==='demo'; }
+function isAdminUser() { return !!(S.user && S.user.role==='admin'); }   /* hanya admin: koreksi stok & running text */
+function canRefreshStats() { return !!(S.user && (S.user.role==='admin' || S.user.role==='petugas')); }   /* tombol Perbarui statistik/tabel */
 /* Warna form mengikuti mode (Ambil = merah, Datang = hijau); aktif penuh setelah jumlah >= 1. */
 function syncFormTheme() {
   const datang = S.mode === 'DATANG';
@@ -1979,16 +1981,20 @@ function compressImage(file,maxW=1280,q=0.72) {
 
 /* ── ADMIN ───────────────────── */
 function openAdmin() {
-  const demo=isDemo();
+  const demo=isDemo(), locked=!isAdminUser();   /* locked = demo & petugas: koreksi stok + running text dikunci */
   E.correctStockInput.value=''; E.correctNoteInput.value='';
-  E.correctStockBtn.disabled=demo; E.correctStockBtn.innerHTML=demo?ic('lock','ms-20')+'Mode Demo':'Simpan Koreksi';
-  [E.reloadConfigBtn,E.reloadTxBtn,E.reloadAllBtn].forEach(b=>{ b.disabled=demo; });
+  E.correctStockInput.disabled=locked; E.correctNoteInput.disabled=locked;
+  E.correctStockBtn.disabled=locked;
+  E.correctStockBtn.innerHTML=demo?ic('lock','ms-20')+'Mode Demo':locked?ic('lock','ms-20')+'Khusus Admin':'Simpan Koreksi';
+  [E.reloadConfigBtn,E.reloadTxBtn,E.reloadAllBtn].forEach(b=>{ b.disabled=demo; });   /* petugas boleh Reload; demo tidak */
+  $('adminLockNote').classList.toggle('hidden', !(S.user && S.user.role==='petugas'));
   onAdminOpenAnnouncements(demo);
   E.adminModal.classList.remove('hidden');
 }
 function closeAdmin() { E.adminModal.classList.add('hidden'); }
 function doCorrectStock() {
   if(isDemo()){toast('Mode demo — tidak dapat menyimpan.','err');return;}
+  if(!isAdminUser()){toast('Koreksi stok khusus admin.','err');return;}
   const val=E.correctStockInput.value.trim(), note=E.correctNoteInput.value.trim();
   if(!val){toast('Isi stok aktual dulu.','err');return;}
   if(!note){toast('Alasan koreksi wajib diisi.','err');return;}
@@ -2046,19 +2052,22 @@ function renderRunningTextAdmin() {
   const has = !!currentRunningText();
   if (S.annBusy) return;   /* jangan menimpa label "Mengirim…" saat permintaan berjalan */
   A.sendBtn.innerHTML = isDemo() ? ic('lock','ms-20') + 'Mode Demo'
-                                 : ic(has ? 'edit' : 'send','ms-20') + (has ? 'Edit Running Text' : 'Kirim Running Text');
+                      : !isAdminUser() ? ic('lock','ms-20') + 'Khusus Admin'
+                      : ic(has ? 'edit' : 'send','ms-20') + (has ? 'Edit Running Text' : 'Kirim Running Text');
   A.delBtn.classList.toggle('hidden', !has);
 }
 
 function onAdminOpenAnnouncements(demo) {
   A.pesan.value = currentRunningText();
-  A.pesan.disabled = demo; A.sendBtn.disabled = demo; A.delBtn.disabled = demo;
+  const locked = !isAdminUser();   /* petugas melihat teks berjalan tetapi tidak bisa mengubahnya */
+  A.pesan.disabled = locked; A.sendBtn.disabled = locked; A.delBtn.disabled = locked;
   renderRunningTextAdmin();
   if (!demo) loadDashboard(true);   /* segarkan teks terbaru dari server */
 }
 
 function doSaveRunningText() {
   if (isDemo()) { toast('Mode demo — tidak dapat menyimpan.','err'); return; }
+  if (!isAdminUser()) { toast('Running text khusus admin.','err'); return; }
   const pesan = A.pesan.value.trim(), editing = !!currentRunningText();
   if (!pesan) { toast('Isi teks running text dulu.','err'); return; }
   if (pesan === currentRunningText()) { toast('Tidak ada perubahan.'); return; }
@@ -2081,6 +2090,7 @@ function doSaveRunningText() {
 
 function doDeleteRunningText() {
   if (isDemo()) { toast('Mode demo — tidak dapat menyimpan.','err'); return; }
+  if (!isAdminUser()) { toast('Running text khusus admin.','err'); return; }
   showConfirm('Hapus Running Text?', 'Teks berjalan akan hilang dari semua pengguna.', () => {
     S.annBusy = true; A.sendBtn.disabled = true; A.delBtn.disabled = true; A.delBtn.innerHTML = loadingBar() + 'Menghapus…';
     const done = () => { S.annBusy = false; A.sendBtn.disabled = false; A.delBtn.disabled = false; A.delBtn.innerHTML = ic('delete','ms-20') + 'Hapus Running Text'; renderRunningTextAdmin(); };
